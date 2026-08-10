@@ -67,8 +67,8 @@ still missing to improve going forward.
   - **`Login`**, partitioned by IP address (there's no session yet at that point) — applied to
     `POST /api/auth/login`.
   - **`SensitiveActions`**, partitioned by logged-in user (`uid` claim) — applied to:
-    - `DELETE /api/users/{id}` (record deletion)
-    - `PUT /api/users/{id}` (user update)
+    - `PUT /api/users/{id}`, `PUT /api/users/{id}/deactivate`, `PUT /api/users/{id}/reactivate`
+      (user update/deactivation — users are never hard-deleted, see below)
     - `PUT /api/items/{id}` (item update — this project has no price field; this is the closest
       thing to a "record update" operation that exists in the domain)
     - `GET /api/dashboard/statistics` (the most expensive report to calculate in the system)

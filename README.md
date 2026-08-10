@@ -1,4 +1,4 @@
-# IT Inventory Control System - 1.0v
+# IT Inventory Control System - 2.0vTest
 
 > Made by: Douglas Augusto da Silva.
 
@@ -37,17 +37,23 @@ Allows editing all the parameters described above for items already registered i
 
 ### Searching items in the inventory
 
-The system includes a search mechanism, allowing items to be found by asset number, item name, or a keyword within the item record, and also filtered by the criteria described in section *2.1*, making it easier to find items across the site.
+The system includes a search mechanism, allowing items to be found by asset number, item name, or a keyword within the item record, and also filtered by the criteria described in section *2.1*, making it easier to find items across the site. Each browser tab keeps its own independent session, so signing in as a different user in another tab no longer logs the first one out.
+
+### Item history
+Every item keeps a chronological log of its status/condition changes and any free-text notes added when it's edited, together with who made the change and when — visible on the Register page while editing an existing item.
+
+### Low-stock alerts
+Each item type can have a minimum-quantity threshold (set by an admin on the Dashboard). When the number of available items of a type drops below it, an alert banner shows up on the Dashboard.
 
 ### User management
-An administrator account named `admin.besttechti` is created, with its password managed outside the system (never in plain text in the code — see `docs/doc_backend.md` and `docs/doc_security.md`). This account can:
+An administrator account named `admin.besttechti` is created, with its password managed outside the system (never in plain text in the code — see `docs/doc_backend.md` and `docs/doc_security.md`). Every logged-in user, including this one, can rotate their own password from the "Change password" option in the user menu. Admins can:
 - Create new users.
-- Remove existing users.
-- Edit existing users' information, such as usernames, passwords, and so on.
+- Deactivate/reactivate existing users (accounts are never hard-deleted, so the items/loans they registered always keep their history).
+- Edit existing users' information, such as usernames, passwords, and administrator status.
 
-An extra tab is enabled to perform these tasks, accessible only to the admin account.
+An extra tab is enabled to perform these tasks, accessible only to admin accounts.
 
-> For security reasons, the admin account's information cannot be edited through the frontend, nor can another account with the same name be created, nor can the admin account be deleted. Every password set or changed must be at least 12 characters long, with an uppercase letter, a lowercase letter, and a number. Login attempts are also rate-limited per minute to make brute-force attacks harder.
+> For security reasons, the `admin.besttechti` account's username and password cannot be changed through the User Management screen (only via its own self-service password change), nor can another account with the same name be created, nor can it be deactivated. The system also never allows deactivating the last remaining administrator. Every password set or changed must be at least 12 characters long, with an uppercase letter, a lowercase letter, and a number. Login attempts are also rate-limited per minute to make brute-force attacks harder.
 
 ## System sections
 For better organization, the system's features are split across different tabs, as follows.
@@ -55,22 +61,24 @@ For better organization, the system's features are split across different tabs, 
 ### Login screen
 Where the system user signs in with a username and password.
 
-### Register
-Allows registering and editing items in the inventory.
-
 ### Dashboard
-Shows a chart of item quantities in the inventory, filterable by **item availability status** or **item condition**.
+The home screen. Shows a chart pairing available and loaned equipment by type, a separate chart of loaned equipment by type, low-stock alerts, and (for admins) the alert-threshold editor — all filterable by **item condition**.
 
-### Loans
-Shows which items have been loaned out, with the checkout date and return date, and who took and received the item.
+### Register
+Allows registering and editing items in the inventory, including their history and notes.
 
-### Items
-Shows which items were recently added to the system.
+### Equipment
+Lists every registered item, with 3 filters (type, condition, status) and 3 aggregation modes (by type, by condition, by status) that summarize the filtered items into counts per group — like a pivot table. Replaces the previous separate Items and Loans tabs; loan details (technician, borrowed by, due date) show up inline for loaned items.
+
+### Purchases
+Allows recording equipment purchases: invoice number, supplier, date, and the list of products bought.
+
+> Available only to admin accounts.
 
 ### User Management
-Allows creating new users and editing existing users' information.
+Allows creating new users, deactivating/reactivating them, and editing existing users' information (including administrator status).
 
-> Available only to the admin.besttechti account.
+> Available only to admin accounts.
 
 ## Frameworks and technologies used
 Development uses a Windows environment with WSL, along with ASDF to install and manage the programming language toolchains. The system was built with the following technologies:
