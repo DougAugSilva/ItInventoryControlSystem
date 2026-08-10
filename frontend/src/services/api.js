@@ -2,16 +2,18 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5080';
 
 const TOKEN_KEY = 'inventory_token';
 
+// sessionStorage (not localStorage) on purpose: it's scoped per browser tab, so logging in as a
+// different user in another tab of the same browser doesn't overwrite/kick out this tab's session.
 export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  return sessionStorage.getItem(TOKEN_KEY);
 }
 
 export function setToken(token) {
-  localStorage.setItem(TOKEN_KEY, token);
+  sessionStorage.setItem(TOKEN_KEY, token);
 }
 
 export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
 }
 
 async function handleResponse(response) {

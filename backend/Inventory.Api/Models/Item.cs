@@ -5,7 +5,7 @@ public class Item
     public int Id { get; set; }
 
     // Nullable because some items don't have an asset tag yet.
-    public double? AssetNumber { get; set; }
+    public string? AssetNumber { get; set; }
 
     public string? PhotoUrl { get; set; }
 

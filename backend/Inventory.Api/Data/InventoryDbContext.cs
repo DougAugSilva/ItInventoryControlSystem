@@ -61,7 +61,7 @@ public class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : 
         {
             entity.Property(i => i.ModelBrand).HasMaxLength(100);
             entity.Property(i => i.AdditionalInfo).HasMaxLength(200);
-            entity.Property(i => i.AssetNumber).HasColumnType("float");
+            entity.Property(i => i.AssetNumber).HasMaxLength(50);
 
             entity.HasOne(i => i.ItemType)
                 .WithMany(t => t.Items)

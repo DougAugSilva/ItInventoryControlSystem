@@ -34,8 +34,9 @@ namespace Inventory.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<double?>("AssetNumber")
-                        .HasColumnType("float");
+                    b.Property<string>("AssetNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("AvailabilityStatus")
                         .HasColumnType("int");

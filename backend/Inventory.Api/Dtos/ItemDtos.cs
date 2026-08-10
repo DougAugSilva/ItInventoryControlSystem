@@ -7,7 +7,7 @@ public record LoanInfoDto(DateTime? ReturnDueDate, string Technician, string Bor
 
 public record ItemDto(
     int Id,
-    double? AssetNumber,
+    string? AssetNumber,
     string? PhotoUrl,
     int ItemTypeId,
     string ItemTypeName,
@@ -21,7 +21,7 @@ public record ItemDto(
 
 public class ItemFormDto
 {
-    public double? AssetNumber { get; set; }
+    public string? AssetNumber { get; set; }
     public IFormFile? Photo { get; set; }
     public int ItemTypeId { get; set; }
     public required string ModelBrand { get; set; }

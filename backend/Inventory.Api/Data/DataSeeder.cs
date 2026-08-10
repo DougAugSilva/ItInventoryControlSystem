@@ -84,7 +84,7 @@ public static class DataSeeder
 
             var item = new Item
             {
-                AssetNumber = double.TryParse(itemJson.AssetNumber, out var number) ? number : null,
+                AssetNumber = itemJson.AssetNumber,
                 PhotoUrl = itemJson.Photo.Replace('\\', '/'),
                 ItemTypeId = itemType.Id,
                 ModelBrand = itemJson.ModelBrand,

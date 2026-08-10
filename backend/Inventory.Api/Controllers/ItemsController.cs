@@ -36,7 +36,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
                 i.ModelBrand.Contains(term) ||
                 (i.AdditionalInfo != null && i.AdditionalInfo.Contains(term)) ||
                 (i.ItemType != null && i.ItemType.Name.Contains(term)) ||
-                (i.AssetNumber != null && i.AssetNumber.ToString()!.Contains(term)));
+                (i.AssetNumber != null && i.AssetNumber.Contains(term)));
         }
 
         if (itemTypeId is not null)

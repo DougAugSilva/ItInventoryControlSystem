@@ -162,8 +162,8 @@ export default function Home() {
           <label>
             Asset number
             <input
-              type="number"
-              step="any"
+              type="text"
+              maxLength={50}
               value={form.assetNumber}
               onChange={(event) => updateField('assetNumber', event.target.value)}
             />
