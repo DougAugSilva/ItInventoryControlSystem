@@ -89,16 +89,28 @@ export default function Users() {
     }
   }
 
-  async function removeUser(user) {
-    if (!window.confirm(`Remove user "${user.username}"?`)) {
+  async function deactivateUser(user) {
+    if (!window.confirm(`Deactivate user "${user.username}"? They won't be able to log in anymore.`)) {
       return;
     }
 
     setError('');
     setMessage('');
     try {
-      await apiJson(`/api/users/${user.id}`, { method: 'DELETE' });
-      setMessage('User removed successfully.');
+      await apiJson(`/api/users/${user.id}/deactivate`, { method: 'PUT' });
+      setMessage('User deactivated successfully.');
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function reactivateUser(user) {
+    setError('');
+    setMessage('');
+    try {
+      await apiJson(`/api/users/${user.id}/reactivate`, { method: 'PUT' });
+      setMessage('User reactivated successfully.');
       load();
     } catch (err) {
       setError(err.message);
@@ -186,6 +198,7 @@ export default function Users() {
                 <th>Username</th>
                 <th>Full name</th>
                 <th>Administrator</th>
+                <th>Active</th>
                 <th>Created at</th>
                 <th>Actions</th>
               </tr>
@@ -198,6 +211,7 @@ export default function Users() {
                     <td>{user.username}</td>
                     <td>{user.fullName}</td>
                     <td>{user.isAdmin ? 'Yes' : 'No'}</td>
+                    <td>{user.isActive ? 'Yes' : 'No'}</td>
                     <td>{formatDate(user.createdAt)}</td>
                     <td className="users-actions">
                       <button
@@ -208,15 +222,21 @@ export default function Users() {
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        className="users-remove"
-                        disabled={protectedUser}
-                        title={protectedUser ? 'The default administrator account cannot be removed.' : undefined}
-                        onClick={() => removeUser(user)}
-                      >
-                        Remove
-                      </button>
+                      {user.isActive ? (
+                        <button
+                          type="button"
+                          className="users-remove"
+                          disabled={protectedUser}
+                          title={protectedUser ? 'The default administrator account cannot be deactivated.' : undefined}
+                          onClick={() => deactivateUser(user)}
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <button type="button" onClick={() => reactivateUser(user)}>
+                          Reactivate
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { fileUrl } from '../services/api';
 import SearchBar from './SearchBar';
+import ChangePasswordModal from './ChangePasswordModal';
 import './Layout.css';
 
 const TABS = [
@@ -15,6 +16,7 @@ const TABS = [
 export default function Layout() {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const navigate = useNavigate();
 
   const tabs = user?.isAdmin
@@ -53,6 +55,16 @@ export default function Layout() {
 
           {menuOpen && (
             <div className="layout-user-menu">
+              <button
+                type="button"
+                className="layout-menu-primary"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setChangePasswordOpen(true);
+                }}
+              >
+                Change password
+              </button>
               <button type="button" onClick={logout}>
                 Log out
               </button>
@@ -69,6 +81,8 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
+
+      {changePasswordOpen && <ChangePasswordModal onClose={() => setChangePasswordOpen(false)} />}
     </div>
   );
 }

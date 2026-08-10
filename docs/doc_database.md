@@ -21,7 +21,7 @@ lives in the backend's user-secrets (see `docs/doc_backend.md`).
 
 | Table | Model | What it represents |
 |---|---|---|
-| `Users` | `User.cs` | System login. `Username` has a unique index; `IsAdmin` controls access to user management; `PasswordHash` stores a BCrypt hash, never the plain-text password |
+| `Users` | `User.cs` | System login. `Username` has a unique index; `IsAdmin` controls access to user management; `IsActive` gates login — users are never hard-deleted (their id stays referenced by the items/loans they registered), only deactivated; `PasswordHash` stores a BCrypt hash, never the plain-text password |
 | `ItemTypes` | `ItemType.cs` | Fixed list of item types (Phone, Laptop, etc.). `Name` has a unique index. Populated via a migration seed (`HasData`), not manual registration |
 | `Items` | `Item.cs` | An inventory item: asset number, photo, type, model/brand, availability status, and condition |
 | `Loans` | `Loan.cs` | An "outbound" record: item loaned out, by whom (`RegisteredByUserId`), to whom (`BorrowedBy`), when it goes out and when it's due back (`ReturnedAt` is null while still on loan) |

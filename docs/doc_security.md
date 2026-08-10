@@ -13,8 +13,12 @@ still missing to improve going forward.
 - Role-based authorization (Admin/User) enforced on the **backend**
   (`[Authorize(Roles = "Admin")]` on `UsersController`), not just hidden in the UI — the frontend
   also hides the tab, but the server is what actually guarantees it.
-- Protection of the `admin.besttechti` account (cannot be edited/removed) and username
-  uniqueness are guaranteed in the controller and reinforced by a unique index in the database.
+- Protection of the `admin.besttechti` account (cannot be edited/deactivated through
+  `UsersController` — it can still rotate its own password via the self-service
+  `PUT /api/auth/change-password`) and username uniqueness are guaranteed in the controller and
+  reinforced by a unique index in the database. No user is ever hard-deleted — `UsersController`
+  only exposes deactivation (`IsActive = false`), which blocks login without losing the
+  historical link to items/loans that account registered.
 - Real secrets (connection string, JWT key, SQL Server password) never lived in the
   repository — always in user-secrets, outside version control.
 - CORS restricted by configuration to a specific origin, not `*`.

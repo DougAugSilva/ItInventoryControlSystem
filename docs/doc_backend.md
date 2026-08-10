@@ -91,12 +91,12 @@ Inventory.Api/
 
 | Controller | Route | Access | Rate limit | Summary |
 |---|---|---|---|---|
-| `AuthController` | `/api/auth` | `login` public, `me` authenticated | `login`: 15/min per IP | Login (issues a JWT) and current session data |
+| `AuthController` | `/api/auth` | `login` public, rest authenticated | `login`: 15/min per IP; `change-password`: 15/min per user | Login (issues a JWT), current session data, and self-service password change (`PUT /api/auth/change-password`, works even for `admin.besttechti`) |
 | `ItemsController` | `/api/items` | Authenticated | `PUT`: 15/min per user | CRUD for inventory items; search with filters (type, status, condition, text); switching status to "Loaned" opens a `Loan`, switching back closes it (`ReturnedAt`) |
 | `LoansController` | `/api/loans` | Authenticated | — | List of outbound loans (loan history), most recent first — feeds the Loans page |
 | `ItemTypesController` | `/api/item-types` | Authenticated | — | Fixed list of item types (seeded in `InventoryDbContext.DefaultItemTypes`) |
 | `DashboardController` | `/api/dashboard/statistics` | Authenticated | 15/min per user | Item count grouped by type, with optional status/condition filters |
-| `UsersController` | `/api/users` | Admin only | `PUT`/`DELETE`: 15/min per user | User CRUD; blocks editing/removing the `admin.besttechti` account, prevents duplicate usernames, and enforces the password policy (see `doc_security.md`) |
+| `UsersController` | `/api/users` | Admin only | `PUT`/`PUT .../deactivate`/`PUT .../reactivate`: 15/min per user | User CRUD; blocks editing the `admin.besttechti` account and duplicate usernames, enforces the password policy (see `doc_security.md`); users are never hard-deleted — `PUT /api/users/{id}/deactivate` flips `IsActive` to false (blocked for self, `admin.besttechti`, and the last active admin) instead, and `Login` rejects inactive accounts |
 
 Rate limiting uses ASP.NET Core's built-in middleware (`Microsoft.AspNetCore.RateLimiting`,
 configured in `Program.cs`) — exceeding the limit responds with `429 Too Many Requests`.

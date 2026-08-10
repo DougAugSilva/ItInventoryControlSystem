@@ -24,7 +24,7 @@ public class UsersController(InventoryDbContext db) : ControllerBase
     {
         var users = await db.Users
             .OrderBy(u => u.Username)
-            .Select(u => new UserDto(u.Id, u.Username, u.FullName, u.IsAdmin, u.CreatedAt))
+            .Select(u => new UserDto(u.Id, u.Username, u.FullName, u.IsAdmin, u.IsActive, u.CreatedAt))
             .ToListAsync();
 
         return Ok(users);
@@ -74,7 +74,7 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return BadRequest(new { message = "A user with that name already exists." });
         }
 
-        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.CreatedAt));
+        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
     }
 
     [HttpPut("{id:int}")]
@@ -124,12 +124,15 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return BadRequest(new { message = "A user with that name already exists." });
         }
 
-        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.CreatedAt));
+        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
     }
 
-    [HttpDelete("{id:int}")]
+    // Users are never hard-deleted: their id stays referenced by the items/loans they
+    // registered (FK is Restrict), so deleting the row would either fail or silently orphan
+    // that history. Deactivation keeps the account but blocks it from logging in.
+    [HttpPut("{id:int}/deactivate")]
     [EnableRateLimiting("SensitiveActions")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<ActionResult<UserDto>> Deactivate(int id)
     {
         var user = await db.Users.FindAsync(id);
         if (user is null)
@@ -139,23 +142,39 @@ public class UsersController(InventoryDbContext db) : ControllerBase
 
         if (id == CurrentUserId())
         {
-            return BadRequest(new { message = "You cannot remove your own user." });
+            return BadRequest(new { message = "You cannot deactivate your own user." });
         }
 
         if (user.Username == ProtectedAdminUsername)
         {
-            return BadRequest(new { message = "The default administrator account cannot be removed." });
+            return BadRequest(new { message = "The default administrator account cannot be deactivated." });
         }
 
-        if (user.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin) <= 1)
+        if (user.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
         {
-            return BadRequest(new { message = "The only administrator account cannot be removed." });
+            return BadRequest(new { message = "The only active administrator account cannot be deactivated." });
         }
 
-        db.Users.Remove(user);
+        user.IsActive = false;
         await db.SaveChangesAsync();
 
-        return NoContent();
+        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
+    }
+
+    [HttpPut("{id:int}/reactivate")]
+    [EnableRateLimiting("SensitiveActions")]
+    public async Task<ActionResult<UserDto>> Reactivate(int id)
+    {
+        var user = await db.Users.FindAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        user.IsActive = true;
+        await db.SaveChangesAsync();
+
+        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
     }
 
     private int CurrentUserId() => int.Parse(User.FindFirstValue("uid")!);
