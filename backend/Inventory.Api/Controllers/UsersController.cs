@@ -103,7 +103,13 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return BadRequest(new { message = "A user with that name already exists." });
         }
 
+        if (user.IsAdmin && !request.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+        {
+            return BadRequest(new { message = "The only active administrator account cannot be demoted." });
+        }
+
         user.Username = newUsername;
+        user.IsAdmin = request.IsAdmin;
         if (!string.IsNullOrWhiteSpace(request.Password))
         {
             var passwordError = PasswordPolicy.Validate(request.Password);

@@ -63,7 +63,7 @@ export default function Users() {
       if (editingId) {
         await apiJson(`/api/users/${editingId}`, {
           method: 'PUT',
-          body: { username: form.username, password: form.password || null },
+          body: { username: form.username, password: form.password || null, isAdmin: form.isAdmin },
         });
         setMessage('User updated successfully.');
       } else {
@@ -163,16 +163,14 @@ export default function Users() {
             </span>
           </label>
 
-          {!editingId && (
-            <label className="users-checkbox">
-              <input
-                type="checkbox"
-                checked={form.isAdmin}
-                onChange={(event) => updateField('isAdmin', event.target.checked)}
-              />
-              Administrator
-            </label>
-          )}
+          <label className="users-checkbox">
+            <input
+              type="checkbox"
+              checked={form.isAdmin}
+              onChange={(event) => updateField('isAdmin', event.target.checked)}
+            />
+            Administrator
+          </label>
 
           {error && <p className="users-error">{error}</p>}
           {message && <p className="users-success">{message}</p>}
