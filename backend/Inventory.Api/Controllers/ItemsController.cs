@@ -112,8 +112,17 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
         if (form.AvailabilityStatus == AvailabilityStatus.Loaned)
         {
             db.Loans.Add(NewLoan(item.Id, form));
-            await db.SaveChangesAsync();
         }
+
+        db.ItemHistoryEntries.Add(new ItemHistoryEntry
+        {
+            ItemId = item.Id,
+            ChangedByUserId = CurrentUserId(),
+            Note = form.Note,
+            NewStatus = form.AvailabilityStatus,
+            NewCondition = form.Condition,
+        });
+        await db.SaveChangesAsync();
 
         return await GetById(item.Id);
     }
@@ -137,6 +146,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
         }
 
         var previousStatus = item.AvailabilityStatus;
+        var previousCondition = item.Condition;
 
         item.AssetNumber = form.AssetNumber;
         item.ItemTypeId = form.ItemTypeId;
@@ -176,8 +186,49 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             currentOpenLoan.ReturnedAt = DateTime.UtcNow;
         }
 
+        var statusChanged = previousStatus != item.AvailabilityStatus;
+        var conditionChanged = previousCondition != item.Condition;
+        if (statusChanged || conditionChanged || !string.IsNullOrWhiteSpace(form.Note))
+        {
+            db.ItemHistoryEntries.Add(new ItemHistoryEntry
+            {
+                ItemId = item.Id,
+                ChangedByUserId = CurrentUserId(),
+                Note = form.Note,
+                PreviousStatus = statusChanged ? previousStatus : null,
+                NewStatus = statusChanged ? item.AvailabilityStatus : null,
+                PreviousCondition = conditionChanged ? previousCondition : null,
+                NewCondition = conditionChanged ? item.Condition : null,
+            });
+        }
+
         await db.SaveChangesAsync();
         return await GetById(item.Id);
+    }
+
+    [HttpGet("{id:int}/history")]
+    public async Task<ActionResult<IEnumerable<ItemHistoryDto>>> GetHistory(int id)
+    {
+        if (!await db.Items.AnyAsync(i => i.Id == id))
+        {
+            return NotFound();
+        }
+
+        var history = await db.ItemHistoryEntries
+            .Include(h => h.ChangedByUser)
+            .Where(h => h.ItemId == id)
+            .OrderByDescending(h => h.ChangedAt)
+            .Select(h => new ItemHistoryDto(
+                h.ChangedAt,
+                h.ChangedByUser!.FullName,
+                h.Note,
+                h.PreviousStatus,
+                h.NewStatus,
+                h.PreviousCondition,
+                h.NewCondition))
+            .ToListAsync();
+
+        return Ok(history);
     }
 
     private Loan NewLoan(int itemId, ItemFormDto form) => new()

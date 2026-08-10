@@ -33,4 +33,17 @@ public class ItemFormDto
     public DateTime? ReturnDueDate { get; set; }
     public string? Technician { get; set; }
     public string? BorrowedBy { get; set; }
+
+    // Optional free-text note; when present, becomes an ItemHistoryEntry instead of being
+    // stored on the Item itself.
+    public string? Note { get; set; }
 }
+
+public record ItemHistoryDto(
+    DateTime ChangedAt,
+    string ChangedByName,
+    string? Note,
+    AvailabilityStatus? PreviousStatus,
+    AvailabilityStatus? NewStatus,
+    ItemCondition? PreviousCondition,
+    ItemCondition? NewCondition);

@@ -9,6 +9,7 @@ public class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : 
     public DbSet<ItemType> ItemTypes => Set<ItemType>();
     public DbSet<Item> Items => Set<Item>();
     public DbSet<Loan> Loans => Set<Loan>();
+    public DbSet<ItemHistoryEntry> ItemHistoryEntries => Set<ItemHistoryEntry>();
 
     // Fixed catalog of item types offered when registering a new item.
     public static readonly string[] DefaultItemTypes =
@@ -87,6 +88,21 @@ public class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : 
             entity.HasOne(e => e.RegisteredByUser)
                 .WithMany()
                 .HasForeignKey(e => e.RegisteredByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ItemHistoryEntry>(entity =>
+        {
+            entity.Property(e => e.Note).HasMaxLength(500);
+
+            entity.HasOne(e => e.Item)
+                .WithMany(i => i.HistoryEntries)
+                .HasForeignKey(e => e.ItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.ChangedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.ChangedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

@@ -73,6 +73,48 @@ namespace Inventory.Api.Data.Migrations
                     b.ToTable("Items");
                 });
 
+            modelBuilder.Entity("Inventory.Api.Models.ItemHistoryEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewCondition")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("PreviousCondition")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("ItemHistoryEntries");
+                });
+
             modelBuilder.Entity("Inventory.Api.Models.ItemType", b =>
                 {
                     b.Property<int>("Id")
@@ -80,6 +122,9 @@ namespace Inventory.Api.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("MinimumQuantity")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -301,6 +346,25 @@ namespace Inventory.Api.Data.Migrations
                     b.Navigation("ItemType");
                 });
 
+            modelBuilder.Entity("Inventory.Api.Models.ItemHistoryEntry", b =>
+                {
+                    b.HasOne("Inventory.Api.Models.User", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Inventory.Api.Models.Item", "Item")
+                        .WithMany("HistoryEntries")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("Inventory.Api.Models.Loan", b =>
                 {
                     b.HasOne("Inventory.Api.Models.Item", "Item")
@@ -322,6 +386,8 @@ namespace Inventory.Api.Data.Migrations
 
             modelBuilder.Entity("Inventory.Api.Models.Item", b =>
                 {
+                    b.Navigation("HistoryEntries");
+
                     b.Navigation("Loans");
                 });
 

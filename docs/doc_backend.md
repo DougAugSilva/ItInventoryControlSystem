@@ -92,10 +92,10 @@ Inventory.Api/
 | Controller | Route | Access | Rate limit | Summary |
 |---|---|---|---|---|
 | `AuthController` | `/api/auth` | `login` public, rest authenticated | `login`: 15/min per IP; `change-password`: 15/min per user | Login (issues a JWT), current session data, and self-service password change (`PUT /api/auth/change-password`, works even for `admin.besttechti`) |
-| `ItemsController` | `/api/items` | Authenticated | `PUT`: 15/min per user | CRUD for inventory items; search with filters (type, status, condition, text); switching status to "Loaned" opens a `Loan`, switching back closes it (`ReturnedAt`) |
+| `ItemsController` | `/api/items` | Authenticated | `PUT`: 15/min per user | CRUD for inventory items; search with filters (type, status, condition, text); switching status to "Loaned" opens a `Loan`, switching back closes it (`ReturnedAt`); `GET /api/items/{id}/history` returns the item's `ItemHistoryEntry` log (status/condition changes and notes), newest first — `Create`/`Update` write to it automatically |
 | `LoansController` | `/api/loans` | Authenticated | — | List of outbound loans (loan history), most recent first — feeds the Loans page |
-| `ItemTypesController` | `/api/item-types` | Authenticated | — | Fixed list of item types (seeded in `InventoryDbContext.DefaultItemTypes`) |
-| `DashboardController` | `/api/dashboard/statistics` | Authenticated | 15/min per user | Item count grouped by type, with optional status/condition filters |
+| `ItemTypesController` | `/api/item-types` | Authenticated; `PUT` Admin only | — | Fixed list of item types (seeded in `InventoryDbContext.DefaultItemTypes`); `PUT /api/item-types/{id}` sets `MinimumQuantity` (the low-stock alert threshold) |
+| `DashboardController` | `/api/dashboard/statistics`, `/api/dashboard/alerts` | Authenticated | 15/min per user (`statistics`) | Item count grouped by type, with optional status/condition filters; `alerts` lists item types whose `Available` count dropped below their configured `MinimumQuantity` |
 | `UsersController` | `/api/users` | Admin only | `PUT`/`PUT .../deactivate`/`PUT .../reactivate`: 15/min per user | User CRUD; blocks editing the `admin.besttechti` account and duplicate usernames, enforces the password policy (see `doc_security.md`); users are never hard-deleted — `PUT /api/users/{id}/deactivate` flips `IsActive` to false (blocked for self, `admin.besttechti`, and the last active admin) instead, and `Login` rejects inactive accounts |
 
 Rate limiting uses ASP.NET Core's built-in middleware (`Microsoft.AspNetCore.RateLimiting`,

@@ -38,9 +38,10 @@ ItInventoryControl/
 │       │   ├── Loan.cs                  # An "outbound" record (who took it, for whom, when it's due back)
 │       │   ├── ItemCondition.cs         # Enum: New / Used / Defective / Broken
 │       │   ├── Item.cs
+│       │   ├── ItemHistoryEntry.cs      # Per-item log of status/condition changes and notes
 │       │   ├── AvailabilityStatus.cs    # Enum: Available / Loaned / Unavailable
-│       │   ├── ItemType.cs
-│       │   └── User.cs
+│       │   ├── ItemType.cs              # Includes MinimumQuantity (low-stock alert threshold)
+│       │   └── User.cs                  # Includes IsActive (deactivation instead of hard delete)
 │       ├── Services/
 │       │   ├── PhotoStorageService.cs   # Validates (jpg/png binary signature, up to 10MB) and saves the photo
 │       │   ├── JwtService.cs            # Generates the JWT token on login
@@ -58,6 +59,7 @@ ItInventoryControl/
 │   ├── src/
 │   │   ├── components/                  # UI pieces shared across pages
 │   │   │   ├── AdminRoute.jsx           # Redirects to "/" if the logged-in user isn't Admin
+│   │   │   ├── ChangePasswordModal.jsx / .css # Self-service "change my password" dialog (Layout's user menu)
 │   │   │   ├── Layout.jsx / .css        # "Fixed chrome" (tabs, logo, search) + side wallpaper
 │   │   │   ├── ProtectedRoute.jsx       # Redirects to /login if there's no session
 │   │   │   ├── SearchBar.jsx / .css     # Search with filters (type/status/condition) in the header

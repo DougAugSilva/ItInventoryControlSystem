@@ -22,15 +22,18 @@ lives in the backend's user-secrets (see `docs/doc_backend.md`).
 | Table | Model | What it represents |
 |---|---|---|
 | `Users` | `User.cs` | System login. `Username` has a unique index; `IsAdmin` controls access to user management; `IsActive` gates login — users are never hard-deleted (their id stays referenced by the items/loans they registered), only deactivated; `PasswordHash` stores a BCrypt hash, never the plain-text password |
-| `ItemTypes` | `ItemType.cs` | Fixed list of item types (Phone, Laptop, etc.). `Name` has a unique index. Populated via a migration seed (`HasData`), not manual registration |
+| `ItemTypes` | `ItemType.cs` | Fixed list of item types (Phone, Laptop, etc.). `Name` has a unique index. Populated via a migration seed (`HasData`), not manual registration. `MinimumQuantity` (nullable) is the low-stock alert threshold shown on the Dashboard |
 | `Items` | `Item.cs` | An inventory item: asset number, photo, type, model/brand, availability status, and condition |
 | `Loans` | `Loan.cs` | An "outbound" record: item loaned out, by whom (`RegisteredByUserId`), to whom (`BorrowedBy`), when it goes out and when it's due back (`ReturnedAt` is null while still on loan) |
+| `ItemHistoryEntries` | `ItemHistoryEntry.cs` | Chronological log per item: status/condition changes and free-text notes, each stamped with who made the change and when. Written automatically by `ItemsController` on `Create`/`Update` |
 
 Relationships (all configured in `InventoryDbContext.OnModelCreating`):
 - `Item → ItemType` (N:1, `DeleteBehavior.Restrict` — won't allow deleting a type that has items)
 - `Item → User` (N:1, who registered the item, `Restrict`)
 - `Loan → Item` (N:1, `DeleteBehavior.Cascade` — deleting the item deletes its loan history)
 - `Loan → User` (N:1, who registered the checkout, `Restrict`)
+- `ItemHistoryEntry → Item` (N:1, `Cascade` — deleting the item deletes its history)
+- `ItemHistoryEntry → User` (N:1, who made the change, `Restrict`)
 
 ## Migrations
 

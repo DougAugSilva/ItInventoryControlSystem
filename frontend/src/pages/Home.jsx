@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiForm, apiJson, fileUrl } from '../services/api';
-import { AVAILABILITY_STATUS, ITEM_CONDITION } from '../constants/items';
+import { AVAILABILITY_STATUS, ITEM_CONDITION, availabilityLabel, conditionLabel } from '../constants/items';
 import SquareImage from '../components/SquareImage';
 import './Home.css';
 
@@ -15,7 +15,12 @@ const EMPTY_FORM = {
   returnDueDate: '',
   technician: '',
   borrowedBy: '',
+  note: '',
 };
+
+function formatDateTime(iso) {
+  return new Date(iso).toLocaleString('en-US');
+}
 
 export default function Home() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,6 +33,13 @@ export default function Home() {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [history, setHistory] = useState([]);
+
+  function loadHistory(id) {
+    apiJson(`/api/items/${id}/history`)
+      .then(setHistory)
+      .catch(() => setHistory([]));
+  }
 
   useEffect(() => {
     apiJson('/api/item-types').then(setItemTypes).catch(() => setItemTypes([]));
@@ -37,6 +49,8 @@ export default function Home() {
     setMessage(null);
     setError('');
     setPhotoFile(null);
+
+    setHistory([]);
 
     if (!itemId) {
       setForm(EMPTY_FORM);
@@ -56,10 +70,13 @@ export default function Home() {
           returnDueDate: item.activeLoan?.returnDueDate?.slice(0, 10) ?? '',
           technician: item.activeLoan?.technician ?? '',
           borrowedBy: item.activeLoan?.borrowedBy ?? '',
+          note: '',
         });
         setPhotoPreview(fileUrl(item.photoUrl));
       })
       .catch(() => setError('Could not load the selected item.'));
+
+    loadHistory(itemId);
   }, [itemId]);
 
   function updateField(field, value) {
@@ -111,6 +128,7 @@ export default function Home() {
       data.append('BorrowedBy', form.borrowedBy);
     }
     if (photoFile) data.append('Photo', photoFile);
+    if (form.note.trim()) data.append('Note', form.note.trim());
 
     setSaving(true);
     try {
@@ -126,6 +144,8 @@ export default function Home() {
         setPhotoPreview(null);
       } else {
         setPhotoPreview(fileUrl(saved.photoUrl));
+        updateField('note', '');
+        loadHistory(itemId);
       }
     } catch (err) {
       setError(err.message);
@@ -268,6 +288,16 @@ export default function Home() {
             ))}
           </fieldset>
 
+          <label>
+            Note {itemId ? '(recorded in the item history below)' : ''}
+            <textarea
+              maxLength={500}
+              rows={2}
+              value={form.note}
+              onChange={(event) => updateField('note', event.target.value)}
+            />
+          </label>
+
           {error && <p className="home-error">{error}</p>}
           {message && <p className="home-success">{message}</p>}
 
@@ -276,6 +306,42 @@ export default function Home() {
           </button>
         </div>
       </form>
+
+      {itemId && (
+        <div className="home-history page-box-body">
+          <h2>History</h2>
+          {history.length === 0 && <p className="home-history-empty">No history recorded yet.</p>}
+          {history.length > 0 && (
+            <ul className="home-history-list">
+              {history.map((entry, index) => (
+                <li key={index}>
+                  <div className="home-history-meta">
+                    <strong>{formatDateTime(entry.changedAt)}</strong>
+                    <span>{entry.changedByName}</span>
+                  </div>
+                  {entry.newStatus !== null && entry.newStatus !== undefined && (
+                    <p>
+                      Status:{' '}
+                      {entry.previousStatus !== null && entry.previousStatus !== undefined
+                        ? `${availabilityLabel(entry.previousStatus)} → ${availabilityLabel(entry.newStatus)}`
+                        : `registered as ${availabilityLabel(entry.newStatus)}`}
+                    </p>
+                  )}
+                  {entry.newCondition !== null && entry.newCondition !== undefined && (
+                    <p>
+                      Condition:{' '}
+                      {entry.previousCondition !== null && entry.previousCondition !== undefined
+                        ? `${conditionLabel(entry.previousCondition)} → ${conditionLabel(entry.newCondition)}`
+                        : `registered as ${conditionLabel(entry.newCondition)}`}
+                    </p>
+                  )}
+                  {entry.note && <p className="home-history-note">"{entry.note}"</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

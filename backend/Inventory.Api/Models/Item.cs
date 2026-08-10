@@ -25,4 +25,5 @@ public class Item
     public DateTime? UpdatedAt { get; set; }
 
     public ICollection<Loan> Loans { get; set; } = [];
+    public ICollection<ItemHistoryEntry> HistoryEntries { get; set; } = [];
 }

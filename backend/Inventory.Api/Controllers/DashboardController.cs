@@ -41,4 +41,25 @@ public class DashboardController(InventoryDbContext db) : ControllerBase
 
         return Ok(statistics);
     }
+
+    // Item types with a configured MinimumQuantity (see ItemTypesController) whose current
+    // Available count has dropped below it — surfaced as a banner on the Dashboard.
+    [HttpGet("alerts")]
+    public async Task<ActionResult<IEnumerable<LowStockAlertDto>>> Alerts()
+    {
+        var alerts = await db.ItemTypes
+            .Where(t => t.MinimumQuantity != null)
+            .Select(t => new
+            {
+                t.Name,
+                MinimumQuantity = t.MinimumQuantity!.Value,
+                AvailableCount = t.Items.Count(i => i.AvailabilityStatus == AvailabilityStatus.Available),
+            })
+            .Where(t => t.AvailableCount < t.MinimumQuantity)
+            .OrderBy(t => t.Name)
+            .Select(t => new LowStockAlertDto(t.Name, t.AvailableCount, t.MinimumQuantity))
+            .ToListAsync();
+
+        return Ok(alerts);
+    }
 }
