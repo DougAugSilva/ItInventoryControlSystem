@@ -19,6 +19,7 @@ ItInventoryControl/
 │       │   ├── DashboardController.cs   # GET /api/dashboard/statistics + /alerts (charts + low-stock banner)
 │       │   ├── ItemsController.cs       # Item CRUD, photo upload, loan lifecycle, history, /aggregate
 │       │   ├── ItemTypesController.cs   # GET /api/item-types; PUT sets MinimumQuantity (Admin only)
+│       │   ├── PurchasesController.cs   # Purchase CRUD (Admin only): invoice, supplier, products
 │       │   └── UsersController.cs       # User CRUD (Admin only); protects admin.besttechti
 │       ├── Data/
 │       │   ├── SeedItemJson.cs          # DTO mirroring the format of the local seed JSON file
@@ -31,6 +32,7 @@ ItInventoryControl/
 │       │   ├── DashboardStatisticsDto.cs
 │       │   ├── ItemDtos.cs
 │       │   ├── ItemTypeDto.cs
+│       │   ├── PurchaseDtos.cs
 │       │   └── UserDtos.cs
 │       ├── Models/                      # Domain entities (mapped by EF Core)
 │       │   ├── Loan.cs                  # An "outbound" record (who took it, for whom, when it's due back)
@@ -39,6 +41,8 @@ ItInventoryControl/
 │       │   ├── ItemHistoryEntry.cs      # Per-item log of status/condition changes and notes
 │       │   ├── AvailabilityStatus.cs    # Enum: Available / Loaned / Unavailable
 │       │   ├── ItemType.cs              # Includes MinimumQuantity (low-stock alert threshold)
+│       │   ├── Purchase.cs              # A recorded equipment purchase (invoice, supplier, date)
+│       │   ├── PurchaseItem.cs          # One product line within a Purchase
 │       │   └── User.cs                  # Includes IsActive (deactivation instead of hard delete)
 │       ├── Services/
 │       │   ├── PhotoStorageService.cs   # Validates (jpg/png binary signature, up to 10MB) and saves the photo
@@ -71,6 +75,7 @@ ItInventoryControl/
 │   │   │   ├── Home.jsx / .css          # "Register or Edit Item" (creates and edits items)
 │   │   │   ├── Dashboard.jsx / .css     # Home screen: paired available/loaned charts, low-stock alerts
 │   │   │   ├── Equipment.jsx / .css     # Filters (type/condition/status) + aggregation, replaces Items/Loans
+│   │   │   ├── Purchases.jsx / .css     # Register/list equipment purchases (Admin only)
 │   │   │   └── Users.jsx / .css         # "User Management" (Admin only)
 │   │   ├── services/
 │   │   │   └── api.js                   # fetch wrapper (JSON and multipart) with Authorization Bearer

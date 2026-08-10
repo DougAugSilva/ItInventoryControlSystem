@@ -96,6 +96,7 @@ Inventory.Api/
 | `ItemTypesController` | `/api/item-types` | Authenticated; `PUT` Admin only | — | Fixed list of item types (seeded in `InventoryDbContext.DefaultItemTypes`); `PUT /api/item-types/{id}` sets `MinimumQuantity` (the low-stock alert threshold) |
 | `DashboardController` | `/api/dashboard/statistics`, `/api/dashboard/alerts` | Authenticated | 15/min per user (`statistics`) | `statistics` returns, per type, the Available/Loaned/Unavailable counts (optionally filtered by condition) — feeds the paired "available vs. loaned" chart and the loaned-only chart; `alerts` lists item types whose `Available` count dropped below their configured `MinimumQuantity` |
 | `UsersController` | `/api/users` | Admin only | `PUT`/`PUT .../deactivate`/`PUT .../reactivate`: 15/min per user | User CRUD; blocks editing the `admin.besttechti` account and duplicate usernames, enforces the password policy (see `doc_security.md`); users are never hard-deleted — `PUT /api/users/{id}/deactivate` flips `IsActive` to false (blocked for self, `admin.besttechti`, and the last active admin) instead, and `Login` rejects inactive accounts |
+| `PurchasesController` | `/api/purchases` | Admin only | — | Records equipment purchases: invoice number, supplier, date, and a list of products (each optionally linked to an `ItemType`, with quantity and unit price) |
 
 Rate limiting uses ASP.NET Core's built-in middleware (`Microsoft.AspNetCore.RateLimiting`,
 configured in `Program.cs`) — exceeding the limit responds with `429 Too Many Requests`.

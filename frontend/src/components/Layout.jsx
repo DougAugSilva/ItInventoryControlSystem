@@ -19,7 +19,7 @@ export default function Layout() {
   const navigate = useNavigate();
 
   const tabs = user?.isAdmin
-    ? [...TABS, { path: '/users', label: 'User Management' }]
+    ? [...TABS, { path: '/purchases', label: 'Purchases' }, { path: '/users', label: 'User Management' }]
     : TABS;
 
   return (

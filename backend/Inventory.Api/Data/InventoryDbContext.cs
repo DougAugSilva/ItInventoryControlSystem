@@ -10,6 +10,8 @@ public class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : 
     public DbSet<Item> Items => Set<Item>();
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<ItemHistoryEntry> ItemHistoryEntries => Set<ItemHistoryEntry>();
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+    public DbSet<PurchaseItem> PurchaseItems => Set<PurchaseItem>();
 
     // Fixed catalog of item types offered when registering a new item.
     public static readonly string[] DefaultItemTypes =
@@ -103,6 +105,33 @@ public class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : 
             entity.HasOne(e => e.ChangedByUser)
                 .WithMany()
                 .HasForeignKey(e => e.ChangedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Purchase>(entity =>
+        {
+            entity.Property(p => p.InvoiceNumber).HasMaxLength(50);
+            entity.Property(p => p.Supplier).HasMaxLength(100);
+
+            entity.HasOne(p => p.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(p => p.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PurchaseItem>(entity =>
+        {
+            entity.Property(p => p.Description).HasMaxLength(200);
+            entity.Property(p => p.UnitPrice).HasColumnType("decimal(10,2)");
+
+            entity.HasOne(p => p.Purchase)
+                .WithMany(p => p.Items)
+                .HasForeignKey(p => p.PurchaseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(p => p.ItemType)
+                .WithMany()
+                .HasForeignKey(p => p.ItemTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

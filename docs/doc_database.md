@@ -26,6 +26,8 @@ lives in the backend's user-secrets (see `docs/doc_backend.md`).
 | `Items` | `Item.cs` | An inventory item: asset number, photo, type, model/brand, availability status, and condition |
 | `Loans` | `Loan.cs` | An "outbound" record: item loaned out, by whom (`RegisteredByUserId`), to whom (`BorrowedBy`), when it goes out and when it's due back (`ReturnedAt` is null while still on loan). No longer has its own controller/page — the active loan for an item is embedded in `ItemDto.ActiveLoan` and shown on the Equipment page |
 | `ItemHistoryEntries` | `ItemHistoryEntry.cs` | Chronological log per item: status/condition changes and free-text notes, each stamped with who made the change and when. Written automatically by `ItemsController` on `Create`/`Update` |
+| `Purchases` | `Purchase.cs` | A recorded equipment purchase: invoice number, supplier, date, and who registered it |
+| `PurchaseItems` | `PurchaseItem.cs` | One product line within a `Purchase`: description, quantity, unit price, and an optional link to `ItemType` |
 
 Relationships (all configured in `InventoryDbContext.OnModelCreating`):
 - `Item → ItemType` (N:1, `DeleteBehavior.Restrict` — won't allow deleting a type that has items)
@@ -34,6 +36,9 @@ Relationships (all configured in `InventoryDbContext.OnModelCreating`):
 - `Loan → User` (N:1, who registered the checkout, `Restrict`)
 - `ItemHistoryEntry → Item` (N:1, `Cascade` — deleting the item deletes its history)
 - `ItemHistoryEntry → User` (N:1, who made the change, `Restrict`)
+- `PurchaseItem → Purchase` (N:1, `Cascade` — deleting the purchase deletes its product lines)
+- `PurchaseItem → ItemType` (N:1, optional, `Restrict`)
+- `Purchase → User` (N:1, who registered the purchase, `Restrict`)
 
 ## Migrations
 

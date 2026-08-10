@@ -1,0 +1,17 @@
+namespace Inventory.Api.Models;
+
+// A recorded equipment purchase: invoice number, supplier, and the products bought.
+public class Purchase
+{
+    public int Id { get; set; }
+
+    public required string InvoiceNumber { get; set; }
+    public string? Supplier { get; set; }
+    public DateTime PurchaseDate { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public int CreatedByUserId { get; set; }
+    public User? CreatedByUser { get; set; }
+
+    public ICollection<PurchaseItem> Items { get; set; } = [];
+}

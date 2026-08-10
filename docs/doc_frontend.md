@@ -59,6 +59,7 @@ src/
 /                     → Dashboard (home screen)
 /register             → Home ("Register or Edit Item")
 /equipment            → Equipment (filters + type/condition/status aggregation, replaces Items and Loans)
+/purchases            → Purchases (Admin only)
 /users                → Users (Admin only)
 ```
 

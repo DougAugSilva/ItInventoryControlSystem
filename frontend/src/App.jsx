@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import Equipment from './pages/Equipment';
+import Purchases from './pages/Purchases';
 import Users from './pages/Users';
 
 export default function App() {
@@ -24,6 +25,14 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/register" element={<Home />} />
           <Route path="/equipment" element={<Equipment />} />
+          <Route
+            path="/purchases"
+            element={
+              <AdminRoute>
+                <Purchases />
+              </AdminRoute>
+            }
+          />
           <Route
             path="/users"
             element={
