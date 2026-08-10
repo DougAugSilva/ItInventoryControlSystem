@@ -53,7 +53,7 @@ export default function SearchBar() {
   function openItem(id) {
     setOpen(false);
     setTerm('');
-    navigate(`/?edit=${id}`);
+    navigate(`/register?edit=${id}`);
   }
 
   return (

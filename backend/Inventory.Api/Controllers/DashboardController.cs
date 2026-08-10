@@ -13,18 +13,15 @@ namespace Inventory.Api.Controllers;
 [Authorize]
 public class DashboardController(InventoryDbContext db) : ControllerBase
 {
+    // Groups every type by Available/Loaned/Unavailable count so the Dashboard can pair
+    // "available" with "loaned" in a single chart (and derive a loaned-only chart from the
+    // same response) instead of only showing one status at a time.
     [HttpGet("statistics")]
     [EnableRateLimiting("SensitiveActions")]
     public async Task<ActionResult<IEnumerable<DashboardStatisticsDto>>> Statistics(
-        [FromQuery] AvailabilityStatus? status,
         [FromQuery] ItemCondition? condition)
     {
         var query = db.Items.Include(i => i.ItemType).AsQueryable();
-
-        if (status is not null)
-        {
-            query = query.Where(i => i.AvailabilityStatus == status);
-        }
 
         if (condition is not null)
         {
@@ -33,11 +30,18 @@ public class DashboardController(InventoryDbContext db) : ControllerBase
 
         var grouped = await query
             .GroupBy(i => new { i.ItemTypeId, i.ItemType!.Name })
-            .Select(g => new { g.Key.Name, Count = g.Count() })
-            .OrderByDescending(g => g.Count)
+            .Select(g => new
+            {
+                g.Key.Name,
+                AvailableCount = g.Count(i => i.AvailabilityStatus == AvailabilityStatus.Available),
+                LoanedCount = g.Count(i => i.AvailabilityStatus == AvailabilityStatus.Loaned),
+                UnavailableCount = g.Count(i => i.AvailabilityStatus == AvailabilityStatus.Unavailable),
+            })
+            .OrderByDescending(g => g.AvailableCount + g.LoanedCount + g.UnavailableCount)
             .ToListAsync();
 
-        var statistics = grouped.Select(g => new DashboardStatisticsDto(g.Name, g.Count));
+        var statistics = grouped.Select(g =>
+            new DashboardStatisticsDto(g.Name, g.AvailableCount, g.LoanedCount, g.UnavailableCount));
 
         return Ok(statistics);
     }

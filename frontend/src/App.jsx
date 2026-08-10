@@ -22,8 +22,8 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route path="/" element={<Home />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/register" element={<Home />} />
           <Route path="/loans" element={<Loans />} />
           <Route path="/items" element={<Items />} />
           <Route

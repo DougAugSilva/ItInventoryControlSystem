@@ -7,8 +7,8 @@ import ChangePasswordModal from './ChangePasswordModal';
 import './Layout.css';
 
 const TABS = [
-  { path: '/', label: 'Register', end: true },
-  { path: '/dashboard', label: 'Dashboard' },
+  { path: '/', label: 'Dashboard', end: true },
+  { path: '/register', label: 'Register' },
   { path: '/loans', label: 'Loans' },
   { path: '/items', label: 'Items' },
 ];

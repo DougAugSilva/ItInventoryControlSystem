@@ -56,8 +56,8 @@ src/
 
 ```
 /login                → Login (public)
-/                     → Home ("Register or Edit Item")
-/dashboard            → Dashboard
+/                     → Dashboard (home screen)
+/register             → Home ("Register or Edit Item")
 /loans                → Loans
 /items                → Items
 /users                → Users (Admin only)
