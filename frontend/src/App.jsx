@@ -6,8 +6,7 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
-import Loans from './pages/Loans';
-import Items from './pages/Items';
+import Equipment from './pages/Equipment';
 import Users from './pages/Users';
 
 export default function App() {
@@ -24,8 +23,7 @@ export default function App() {
         >
           <Route path="/" element={<Dashboard />} />
           <Route path="/register" element={<Home />} />
-          <Route path="/loans" element={<Loans />} />
-          <Route path="/items" element={<Items />} />
+          <Route path="/equipment" element={<Equipment />} />
           <Route
             path="/users"
             element={

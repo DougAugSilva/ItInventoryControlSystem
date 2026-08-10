@@ -24,7 +24,7 @@ lives in the backend's user-secrets (see `docs/doc_backend.md`).
 | `Users` | `User.cs` | System login. `Username` has a unique index; `IsAdmin` controls access to user management; `IsActive` gates login — users are never hard-deleted (their id stays referenced by the items/loans they registered), only deactivated; `PasswordHash` stores a BCrypt hash, never the plain-text password |
 | `ItemTypes` | `ItemType.cs` | Fixed list of item types (Phone, Laptop, etc.). `Name` has a unique index. Populated via a migration seed (`HasData`), not manual registration. `MinimumQuantity` (nullable) is the low-stock alert threshold shown on the Dashboard |
 | `Items` | `Item.cs` | An inventory item: asset number, photo, type, model/brand, availability status, and condition |
-| `Loans` | `Loan.cs` | An "outbound" record: item loaned out, by whom (`RegisteredByUserId`), to whom (`BorrowedBy`), when it goes out and when it's due back (`ReturnedAt` is null while still on loan) |
+| `Loans` | `Loan.cs` | An "outbound" record: item loaned out, by whom (`RegisteredByUserId`), to whom (`BorrowedBy`), when it goes out and when it's due back (`ReturnedAt` is null while still on loan). No longer has its own controller/page — the active loan for an item is embedded in `ItemDto.ActiveLoan` and shown on the Equipment page |
 | `ItemHistoryEntries` | `ItemHistoryEntry.cs` | Chronological log per item: status/condition changes and free-text notes, each stamped with who made the change and when. Written automatically by `ItemsController` on `Create`/`Update` |
 
 Relationships (all configured in `InventoryDbContext.OnModelCreating`):

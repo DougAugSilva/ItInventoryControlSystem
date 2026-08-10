@@ -16,10 +16,9 @@ ItInventoryControl/
 │   └── Inventory.Api/
 │       ├── Controllers/                 # API HTTP endpoints
 │       │   ├── AuthController.cs        # POST /api/auth/login, GET /api/auth/me
-│       │   ├── DashboardController.cs   # GET /api/dashboard/statistics (chart + filters)
-│       │   ├── LoansController.cs       # GET /api/loans (feeds the Loans page)
-│       │   ├── ItemsController.cs       # Item CRUD, photo upload, loan lifecycle
-│       │   ├── ItemTypesController.cs   # GET /api/item-types (fixed list from section 1.1)
+│       │   ├── DashboardController.cs   # GET /api/dashboard/statistics + /alerts (charts + low-stock banner)
+│       │   ├── ItemsController.cs       # Item CRUD, photo upload, loan lifecycle, history, /aggregate
+│       │   ├── ItemTypesController.cs   # GET /api/item-types; PUT sets MinimumQuantity (Admin only)
 │       │   └── UsersController.cs       # User CRUD (Admin only); protects admin.besttechti
 │       ├── Data/
 │       │   ├── SeedItemJson.cs          # DTO mirroring the format of the local seed JSON file
@@ -30,7 +29,6 @@ ItInventoryControl/
 │       ├── Dtos/                        # Request/response objects (never expose Models directly)
 │       │   ├── AuthDtos.cs
 │       │   ├── DashboardStatisticsDto.cs
-│       │   ├── LoanDto.cs
 │       │   ├── ItemDtos.cs
 │       │   ├── ItemTypeDto.cs
 │       │   └── UserDtos.cs
@@ -71,9 +69,8 @@ ItInventoryControl/
 │   │   ├── pages/                       # One page per route
 │   │   │   ├── Login.jsx / .css         # Login screen (logo, username/password, error)
 │   │   │   ├── Home.jsx / .css          # "Register or Edit Item" (creates and edits items)
-│   │   │   ├── Dashboard.jsx / .css     # Bar chart by type + filters
-│   │   │   ├── Loans.jsx / .css         # List of loans (items checked out)
-│   │   │   ├── Items.jsx / .css         # List of registered items, most recent first
+│   │   │   ├── Dashboard.jsx / .css     # Home screen: paired available/loaned charts, low-stock alerts
+│   │   │   ├── Equipment.jsx / .css     # Filters (type/condition/status) + aggregation, replaces Items/Loans
 │   │   │   └── Users.jsx / .css         # "User Management" (Admin only)
 │   │   ├── services/
 │   │   │   └── api.js                   # fetch wrapper (JSON and multipart) with Authorization Bearer

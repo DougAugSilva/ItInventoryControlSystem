@@ -23,12 +23,63 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
         [FromQuery] ItemCondition? condition,
         [FromQuery] string? sort)
     {
-        var query = db.Items
-            .Include(i => i.ItemType)
-            .Include(i => i.CreatedByUser)
-            .Include(i => i.Loans)
-            .AsQueryable();
+        var query = ApplyFilters(
+            db.Items.Include(i => i.ItemType).Include(i => i.CreatedByUser).Include(i => i.Loans),
+            search,
+            itemTypeId,
+            status,
+            condition);
 
+        query = sort == "recent"
+            ? query.OrderByDescending(i => i.CreatedAt)
+            : query.OrderBy(i => i.ModelBrand);
+
+        var items = await query.ToListAsync();
+        return Ok(items.Select(MapToDto));
+    }
+
+    // Pivot-table-style aggregation for the Equipment page: same filters as List, but grouped
+    // by type/condition/status into a single count per group instead of one row per item.
+    [HttpGet("aggregate")]
+    public async Task<ActionResult<IEnumerable<ItemAggregateDto>>> Aggregate(
+        [FromQuery] string? search,
+        [FromQuery] int? itemTypeId,
+        [FromQuery] AvailabilityStatus? status,
+        [FromQuery] ItemCondition? condition,
+        [FromQuery] string groupBy = "type")
+    {
+        var query = ApplyFilters(db.Items.Include(i => i.ItemType), search, itemTypeId, status, condition);
+
+        var grouped = groupBy switch
+        {
+            "condition" => await query
+                .GroupBy(i => i.Condition)
+                .Select(g => new { Label = g.Key.ToString(), Count = g.Count() })
+                .ToListAsync(),
+            "status" => await query
+                .GroupBy(i => i.AvailabilityStatus)
+                .Select(g => new { Label = g.Key.ToString(), Count = g.Count() })
+                .ToListAsync(),
+            _ => await query
+                .GroupBy(i => i.ItemType!.Name)
+                .Select(g => new { Label = g.Key, Count = g.Count() })
+                .ToListAsync(),
+        };
+
+        var aggregate = grouped
+            .OrderByDescending(g => g.Count)
+            .Select(g => new ItemAggregateDto(g.Label, g.Count));
+
+        return Ok(aggregate);
+    }
+
+    private static IQueryable<Item> ApplyFilters(
+        IQueryable<Item> query,
+        string? search,
+        int? itemTypeId,
+        AvailabilityStatus? status,
+        ItemCondition? condition)
+    {
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
@@ -54,12 +105,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             query = query.Where(i => i.Condition == condition);
         }
 
-        query = sort == "recent"
-            ? query.OrderByDescending(i => i.CreatedAt)
-            : query.OrderBy(i => i.ModelBrand);
-
-        var items = await query.ToListAsync();
-        return Ok(items.Select(MapToDto));
+        return query;
     }
 
     [HttpGet("{id:int}")]

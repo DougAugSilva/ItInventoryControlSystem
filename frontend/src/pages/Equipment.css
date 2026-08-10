@@ -1,0 +1,77 @@
+.equipment-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.equipment-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  color: var(--color-text-soft);
+}
+
+.equipment-filters select {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  min-width: 160px;
+}
+
+.equipment-total {
+  font-size: 0.875rem;
+  color: var(--color-text-soft);
+  margin: 0 0 var(--space-sm);
+}
+
+.equipment-empty,
+.equipment-error {
+  color: var(--color-text-soft);
+}
+
+.equipment-error {
+  color: var(--color-accent);
+}
+
+.equipment-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.equipment-table th,
+.equipment-table td {
+  text-align: left;
+  padding: 0.75rem var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.equipment-table th {
+  background: #fff;
+  font-size: 0.8rem;
+  color: #000;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.equipment-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.equipment-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.equipment-type {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-text-soft);
+}
+
+.equipment-due {
+  color: var(--color-text-soft);
+  font-size: 0.85rem;
+}

@@ -9,8 +9,7 @@ import './Layout.css';
 const TABS = [
   { path: '/', label: 'Dashboard', end: true },
   { path: '/register', label: 'Register' },
-  { path: '/loans', label: 'Loans' },
-  { path: '/items', label: 'Items' },
+  { path: '/equipment', label: 'Equipment' },
 ];
 
 export default function Layout() {

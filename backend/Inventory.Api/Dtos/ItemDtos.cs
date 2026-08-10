@@ -39,6 +39,8 @@ public class ItemFormDto
     public string? Note { get; set; }
 }
 
+public record ItemAggregateDto(string GroupLabel, int Count);
+
 public record ItemHistoryDto(
     DateTime ChangedAt,
     string ChangedByName,
