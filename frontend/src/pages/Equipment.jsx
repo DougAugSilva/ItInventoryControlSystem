@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiJson, fileUrl } from '../services/api';
 import { AVAILABILITY_STATUS, ITEM_CONDITION, availabilityLabel, conditionLabel } from '../constants/items';
@@ -17,6 +17,14 @@ function formatDate(iso) {
   return new Date(iso).toLocaleString('en-US');
 }
 
+// Matches an item to the aggregate row it belongs to — must mirror how the backend
+// labels each group in ItemsController.Aggregate (type name / condition / status).
+function groupLabelFor(item, aggregateBy) {
+  if (aggregateBy === 'condition') return conditionLabel(item.condition);
+  if (aggregateBy === 'status') return availabilityLabel(item.availabilityStatus);
+  return item.itemTypeName;
+}
+
 export default function Equipment() {
   const navigate = useNavigate();
   const [itemTypes, setItemTypes] = useState([]);
@@ -27,6 +35,7 @@ export default function Equipment() {
 
   const [items, setItems] = useState([]);
   const [aggregateRows, setAggregateRows] = useState([]);
+  const [expandedGroups, setExpandedGroups] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -42,11 +51,23 @@ export default function Equipment() {
 
     setLoading(true);
     setError('');
+    setExpandedGroups(new Set());
 
     if (aggregateBy) {
-      params.set('groupBy', aggregateBy);
-      apiJson(`/api/items/aggregate?${params.toString()}`)
-        .then(setAggregateRows)
+      const aggregateParams = new URLSearchParams(params);
+      aggregateParams.set('groupBy', aggregateBy);
+
+      const itemParams = new URLSearchParams(params);
+      itemParams.set('sort', 'recent');
+
+      Promise.all([
+        apiJson(`/api/items/aggregate?${aggregateParams.toString()}`),
+        apiJson(`/api/items?${itemParams.toString()}`),
+      ])
+        .then(([rows, fullItems]) => {
+          setAggregateRows(rows);
+          setItems(fullItems);
+        })
         .catch(() => setError('Could not load the aggregated equipment.'))
         .finally(() => setLoading(false));
     } else {
@@ -57,6 +78,55 @@ export default function Equipment() {
         .finally(() => setLoading(false));
     }
   }, [itemTypeId, status, condition, aggregateBy]);
+
+  function toggleGroup(groupLabel) {
+    setExpandedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(groupLabel)) {
+        next.delete(groupLabel);
+      } else {
+        next.add(groupLabel);
+      }
+      return next;
+    });
+  }
+
+  function renderItemRow(item, { indented = false } = {}) {
+    return (
+      <tr key={item.id} className={indented ? 'equipment-subrow' : undefined}>
+        <td className="equipment-item">
+          <button
+            type="button"
+            className="equipment-item-link"
+            onClick={() => navigate(`/register?edit=${item.id}`)}
+            title="Open in Register"
+          >
+            <SquareImage src={fileUrl(item.photoUrl)} alt={item.modelBrand} size={40} />
+            <div>
+              <strong>{item.modelBrand}</strong>
+              <span className="equipment-type">{item.itemTypeName}</span>
+            </div>
+          </button>
+        </td>
+        <td>{availabilityLabel(item.availabilityStatus)}</td>
+        <td>{conditionLabel(item.condition)}</td>
+        <td>{formatDate(item.createdAt)}</td>
+        <td>{item.createdByName}</td>
+        <td>
+          {item.activeLoan ? (
+            <>
+              {item.activeLoan.borrowedBy} (by {item.activeLoan.technician})
+              {item.activeLoan.returnDueDate && (
+                <span className="equipment-due"> — due {formatDate(item.activeLoan.returnDueDate)}</span>
+              )}
+            </>
+          ) : (
+            '—'
+          )}
+        </td>
+      </tr>
+    );
+  }
 
   return (
     <div className="equipment-page page-box">
@@ -130,12 +200,40 @@ export default function Equipment() {
                   </tr>
                 </thead>
                 <tbody>
-                  {aggregateRows.map((row) => (
-                    <tr key={row.groupLabel}>
-                      <td>{row.groupLabel}</td>
-                      <td>{row.count}</td>
-                    </tr>
-                  ))}
+                  {aggregateRows.map((row) => {
+                    const expanded = expandedGroups.has(row.groupLabel);
+                    const groupItems = items.filter((item) => groupLabelFor(item, aggregateBy) === row.groupLabel);
+
+                    return (
+                      <Fragment key={row.groupLabel}>
+                        <tr>
+                          <td>
+                            <button
+                              type="button"
+                              className="equipment-group-toggle"
+                              onClick={() => toggleGroup(row.groupLabel)}
+                              aria-expanded={expanded}
+                            >
+                              <span className={`equipment-chevron${expanded ? ' expanded' : ''}`}>▸</span>
+                              {row.groupLabel}
+                            </button>
+                          </td>
+                          <td>{row.count}</td>
+                        </tr>
+                        {expanded && groupItems.length > 0 && (
+                          <tr className="equipment-subrow-container">
+                            <td colSpan={2}>
+                              <table className="equipment-table equipment-subtable">
+                                <tbody>
+                                  {groupItems.map((item) => renderItemRow(item, { indented: true }))}
+                                </tbody>
+                              </table>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -162,45 +260,7 @@ export default function Equipment() {
                     <th>Loan details</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="equipment-item">
-                        <button
-                          type="button"
-                          className="equipment-item-link"
-                          onClick={() => navigate(`/register?edit=${item.id}`)}
-                          title="Open in Register"
-                        >
-                          <SquareImage src={fileUrl(item.photoUrl)} alt={item.modelBrand} size={40} />
-                          <div>
-                            <strong>{item.modelBrand}</strong>
-                            <span className="equipment-type">{item.itemTypeName}</span>
-                          </div>
-                        </button>
-                      </td>
-                      <td>{availabilityLabel(item.availabilityStatus)}</td>
-                      <td>{conditionLabel(item.condition)}</td>
-                      <td>{formatDate(item.createdAt)}</td>
-                      <td>{item.createdByName}</td>
-                      <td>
-                        {item.activeLoan ? (
-                          <>
-                            {item.activeLoan.borrowedBy} (by {item.activeLoan.technician})
-                            {item.activeLoan.returnDueDate && (
-                              <span className="equipment-due">
-                                {' '}
-                                — due {formatDate(item.activeLoan.returnDueDate)}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
+                <tbody>{items.map((item) => renderItemRow(item))}</tbody>
               </table>
             )}
           </>

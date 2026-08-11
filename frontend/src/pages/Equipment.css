@@ -87,3 +87,44 @@
   color: var(--color-text-soft);
   font-size: 0.85rem;
 }
+
+.equipment-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.equipment-chevron {
+  display: inline-block;
+  transition: transform 0.15s ease;
+  color: var(--color-text-soft);
+}
+
+.equipment-chevron.expanded {
+  transform: rotate(90deg);
+}
+
+.equipment-subrow-container > td {
+  padding: 0;
+  background: var(--color-bg-soft);
+}
+
+.equipment-subtable {
+  margin: 0;
+}
+
+.equipment-subtable tbody tr td {
+  border-bottom: 1px solid var(--color-border);
+  padding-left: calc(var(--space-md) + var(--space-lg));
+}
+
+.equipment-subtable tbody tr:last-child td {
+  border-bottom: none;
+}
