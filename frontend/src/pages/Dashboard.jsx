@@ -10,13 +10,22 @@ import {
 } from 'recharts';
 import { apiJson } from '../services/api';
 import { ITEM_CONDITION } from '../constants/items';
+import { assignColors, OTHER_COLOR } from '../constants/chartColors';
+import PieChartCard from '../components/PieChartCard';
 import './Dashboard.css';
+
+const MAX_TYPE_SLICES = 7;
 
 export default function Dashboard() {
   const [condition, setCondition] = useState('');
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [alerts, setAlerts] = useState([]);
+
+  // Overview pies are always unfiltered — they show the whole inventory's composition,
+  // independent of the condition filter that narrows the two bar charts below.
+  const [overview, setOverview] = useState([]);
+  const [byConditionRows, setByConditionRows] = useState([]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -35,10 +44,50 @@ export default function Dashboard() {
       .catch(() => setAlerts([]));
   }, []);
 
+  useEffect(() => {
+    apiJson('/api/dashboard/statistics')
+      .then(setOverview)
+      .catch(() => setOverview([]));
+    apiJson('/api/items/aggregate?groupBy=condition')
+      .then(setByConditionRows)
+      .catch(() => setByConditionRows([]));
+  }, []);
+
   const availableData = data.filter((d) => d.availableCount > 0);
   const notAvailableData = data
     .map((d) => ({ typeName: d.typeName, notAvailableCount: d.loanedCount + d.unavailableCount }))
     .filter((d) => d.notAvailableCount > 0);
+
+  // By type: top N types by total quantity, remainder folded into "Other" — a pie with too
+  // many thin slices stops being readable.
+  const typeTotals = overview
+    .map((d) => ({ label: d.typeName, value: d.availableCount + d.loanedCount + d.unavailableCount }))
+    .filter((d) => d.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const byType =
+    typeTotals.length > MAX_TYPE_SLICES
+      ? [
+          ...typeTotals.slice(0, MAX_TYPE_SLICES),
+          {
+            label: 'Other',
+            value: typeTotals.slice(MAX_TYPE_SLICES).reduce((sum, d) => sum + d.value, 0),
+          },
+        ]
+      : typeTotals;
+  const byTypeColors = assignColors(byType.map((d) => d.label).filter((label) => label !== 'Other'));
+  if (byType.some((d) => d.label === 'Other')) {
+    byTypeColors.set('Other', OTHER_COLOR);
+  }
+
+  const byStatus = [
+    { label: 'Available', value: overview.reduce((sum, d) => sum + d.availableCount, 0) },
+    { label: 'Loaned', value: overview.reduce((sum, d) => sum + d.loanedCount, 0) },
+    { label: 'Unavailable', value: overview.reduce((sum, d) => sum + d.unavailableCount, 0) },
+  ].filter((d) => d.value > 0);
+  const byStatusColors = assignColors(byStatus.map((d) => d.label));
+
+  const byCondition = byConditionRows.map((row) => ({ label: row.groupLabel, value: row.count }));
+  const byConditionColors = assignColors(byCondition.map((d) => d.label));
 
   return (
     <div className="dashboard-page page-box">
@@ -59,6 +108,12 @@ export default function Dashboard() {
             </ul>
           </div>
         )}
+
+        <div className="dashboard-pies">
+          <PieChartCard title="By type" data={byType} colorMap={byTypeColors} />
+          <PieChartCard title="By status" data={byStatus} colorMap={byStatusColors} />
+          <PieChartCard title="By condition" data={byCondition} colorMap={byConditionColors} />
+        </div>
 
         <div className="dashboard-filters">
           <label>

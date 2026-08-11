@@ -1,3 +1,10 @@
+.dashboard-pies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
 .dashboard-alerts {
   background: #fdecea;
   border: 1px solid var(--color-accent);
