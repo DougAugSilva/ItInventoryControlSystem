@@ -3,7 +3,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -36,7 +35,10 @@ export default function Dashboard() {
       .catch(() => setAlerts([]));
   }, []);
 
-  const loanedData = data.filter((d) => d.loanedCount > 0);
+  const availableData = data.filter((d) => d.availableCount > 0);
+  const notAvailableData = data
+    .map((d) => ({ typeName: d.typeName, notAvailableCount: d.loanedCount + d.unavailableCount }))
+    .filter((d) => d.notAvailableCount > 0);
 
   return (
     <div className="dashboard-page page-box">
@@ -73,14 +75,14 @@ export default function Dashboard() {
         </div>
 
         <div className="dashboard-chart">
-          <h2>Available vs. loaned, by type</h2>
-          {!loading && data.length === 0 && (
-            <p className="dashboard-empty">No items found for the selected filters.</p>
+          <h2>Available in stock, by type</h2>
+          {!loading && availableData.length === 0 && (
+            <p className="dashboard-empty">No available items found for the selected filters.</p>
           )}
 
-          {data.length > 0 && (
+          {availableData.length > 0 && (
             <ResponsiveContainer width="100%" height={380}>
-              <BarChart data={data} margin={{ top: 16, right: 16, bottom: 60, left: 0 }}>
+              <BarChart data={availableData} margin={{ top: 16, right: 16, bottom: 60, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e0d8c4" />
                 <XAxis
                   dataKey="typeName"
@@ -92,23 +94,21 @@ export default function Dashboard() {
                 />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#2b2b2b' }} />
                 <Tooltip />
-                <Legend />
                 <Bar dataKey="availableCount" name="Available" fill="#1e90ff" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="loanedCount" name="Loaned" fill="#b10404" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
         </div>
 
         <div className="dashboard-chart">
-          <h2>Loaned equipment, by type</h2>
-          {!loading && loanedData.length === 0 && (
-            <p className="dashboard-empty">No loaned items for the selected filters.</p>
+          <h2>Not available (loaned or unavailable), by type</h2>
+          {!loading && notAvailableData.length === 0 && (
+            <p className="dashboard-empty">No loaned or unavailable items for the selected filters.</p>
           )}
 
-          {loanedData.length > 0 && (
+          {notAvailableData.length > 0 && (
             <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={loanedData} margin={{ top: 16, right: 16, bottom: 60, left: 0 }}>
+              <BarChart data={notAvailableData} margin={{ top: 16, right: 16, bottom: 60, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e0d8c4" />
                 <XAxis
                   dataKey="typeName"
@@ -120,7 +120,7 @@ export default function Dashboard() {
                 />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#2b2b2b' }} />
                 <Tooltip />
-                <Bar dataKey="loanedCount" name="Loaned" fill="#b10404" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="notAvailableCount" name="Not available" fill="#b10404" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
