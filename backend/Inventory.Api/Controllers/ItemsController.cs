@@ -120,7 +120,10 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
         return item is null ? NotFound() : Ok(MapToDto(item));
     }
 
+    // Only admins register new items; regular users may only update existing ones
+    // (status/condition changes, loans — "inventory movements", not registrations).
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ItemDto>> Create([FromForm] ItemFormDto form)
     {
         var validationError = await ValidateAsync(form, currentCheckoutDate: null);

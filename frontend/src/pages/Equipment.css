@@ -59,10 +59,22 @@
   border-bottom: none;
 }
 
-.equipment-item {
+.equipment-item-link {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+
+.equipment-item-link:hover strong {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 .equipment-type {

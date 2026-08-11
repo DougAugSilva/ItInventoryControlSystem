@@ -115,6 +115,10 @@
   margin: 0;
 }
 
+.home-empty {
+  color: var(--color-text-soft);
+}
+
 .home-success {
   color: #1a7a1a;
   margin: 0;

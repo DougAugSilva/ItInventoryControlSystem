@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiForm, apiJson, fileUrl } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { AVAILABILITY_STATUS, ITEM_CONDITION, availabilityLabel, conditionLabel } from '../constants/items';
 import SquareImage from '../components/SquareImage';
 import './Home.css';
@@ -23,6 +24,8 @@ function formatDateTime(iso) {
 }
 
 export default function Home() {
+  const { user } = useAuth();
+  const isAdmin = !!user?.isAdmin;
   const [searchParams, setSearchParams] = useSearchParams();
   const itemId = searchParams.get('edit');
 
@@ -34,6 +37,7 @@ export default function Home() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState([]);
+  const [noItemsAvailable, setNoItemsAvailable] = useState(false);
 
   function loadHistory(id) {
     apiJson(`/api/items/${id}/history`)
@@ -44,6 +48,23 @@ export default function Home() {
   useEffect(() => {
     apiJson('/api/item-types').then(setItemTypes).catch(() => setItemTypes([]));
   }, []);
+
+  // Regular users can only update existing items, never register new ones — landing here
+  // without a specific item picks one for them instead of showing an empty "new item" form.
+  useEffect(() => {
+    if (isAdmin || itemId) return;
+
+    apiJson('/api/items')
+      .then((items) => {
+        if (items.length === 0) {
+          setNoItemsAvailable(true);
+          return;
+        }
+        const pick = items[Math.floor(Math.random() * items.length)];
+        setSearchParams({ edit: pick.id });
+      })
+      .catch(() => setNoItemsAvailable(true));
+  }, [isAdmin, itemId, setSearchParams]);
 
   useEffect(() => {
     setMessage(null);
@@ -162,13 +183,18 @@ export default function Home() {
     <div className="home-page page-box">
       <div className="page-box-header">
         <h1>Register or Edit Item</h1>
-        {itemId && (
+        {isAdmin && itemId && (
           <button type="button" className="home-new" onClick={newRegistration}>
             + New item
           </button>
         )}
       </div>
 
+      {!isAdmin && noItemsAvailable ? (
+        <p className="home-empty page-box-body">
+          No items registered yet. Ask an administrator to register the first item.
+        </p>
+      ) : (
       <form className="home-form page-box-body" onSubmit={handleSubmit}>
         <div className="home-form-photo">
           <SquareImage src={photoPreview} alt={form.modelBrand} size={140} />
@@ -302,10 +328,11 @@ export default function Home() {
           {message && <p className="home-success">{message}</p>}
 
           <button type="submit" disabled={saving}>
-            {saving ? 'Saving...' : itemId ? 'Save changes' : 'Register item'}
+            {saving ? 'Saving...' : !isAdmin ? 'Update item' : itemId ? 'Save changes' : 'Register item'}
           </button>
         </div>
       </form>
+      )}
 
       {itemId && (
         <div className="home-history page-box-body">

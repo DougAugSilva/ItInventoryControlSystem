@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiJson, fileUrl } from '../services/api';
 import { AVAILABILITY_STATUS, ITEM_CONDITION, availabilityLabel, conditionLabel } from '../constants/items';
 import SquareImage from '../components/SquareImage';
@@ -17,6 +18,7 @@ function formatDate(iso) {
 }
 
 export default function Equipment() {
+  const navigate = useNavigate();
   const [itemTypes, setItemTypes] = useState([]);
   const [itemTypeId, setItemTypeId] = useState('');
   const [status, setStatus] = useState('');
@@ -164,11 +166,18 @@ export default function Equipment() {
                   {items.map((item) => (
                     <tr key={item.id}>
                       <td className="equipment-item">
-                        <SquareImage src={fileUrl(item.photoUrl)} alt={item.modelBrand} size={40} />
-                        <div>
-                          <strong>{item.modelBrand}</strong>
-                          <span className="equipment-type">{item.itemTypeName}</span>
-                        </div>
+                        <button
+                          type="button"
+                          className="equipment-item-link"
+                          onClick={() => navigate(`/register?edit=${item.id}`)}
+                          title="Open in Register"
+                        >
+                          <SquareImage src={fileUrl(item.photoUrl)} alt={item.modelBrand} size={40} />
+                          <div>
+                            <strong>{item.modelBrand}</strong>
+                            <span className="equipment-type">{item.itemTypeName}</span>
+                          </div>
+                        </button>
                       </td>
                       <td>{availabilityLabel(item.availabilityStatus)}</td>
                       <td>{conditionLabel(item.condition)}</td>
