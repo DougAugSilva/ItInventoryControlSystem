@@ -105,7 +105,7 @@ if (app.Environment.IsDevelopment())
     await DataSeeder.SeedTestUserAsync(db, builder.Configuration);
     await DataSeeder.SeedAdminUserAsync(db, builder.Configuration);
 
-    var seedJsonPath = Path.Combine(app.Environment.ContentRootPath, "..", "..", "locals", "claude", "cadastrar.json");
+    var seedJsonPath = Path.Combine(app.Environment.ContentRootPath, "..", "..", "data", "json", "intens_list.json");
     await DataSeeder.SeedTestItemsAsync(db, seedJsonPath);
 }
 else

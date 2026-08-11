@@ -53,8 +53,8 @@ public static class DataSeeder
         await db.SaveChangesAsync();
     }
 
-    // Imports the local seed file (user-provided test data) on first run. Idempotent: does
-    // nothing if any item already exists.
+    // Imports the versioned seed file (data/json/intens_list.json, sample test data) on first
+    // run. Idempotent: does nothing if any item already exists.
     public static async Task SeedTestItemsAsync(InventoryDbContext db, string jsonPath)
     {
         if (await db.Items.AnyAsync())
@@ -124,27 +124,26 @@ public static class DataSeeder
             target.EndsWith('s') && string.Equals(t.Name, target[..^1], StringComparison.OrdinalIgnoreCase));
     }
 
-    // The seed JSON's "estado" values are in Portuguese (matches the local, gitignored data file).
     private static ItemCondition MapCondition(string condition) => condition.Trim().ToLowerInvariant() switch
     {
-        "novo" => ItemCondition.New,
-        "usado" => ItemCondition.Used,
-        "com defeito" => ItemCondition.Defective,
-        "quebrado" => ItemCondition.Broken,
+        "new" => ItemCondition.New,
+        "used" => ItemCondition.Used,
+        "defective" => ItemCondition.Defective,
+        "broken" => ItemCondition.Broken,
         _ => ItemCondition.Used,
     };
 
-    // The seed JSON's "disponibilidade" values are in Portuguese (matches the local, gitignored data file).
+    // Expects "Loaned: <technician> to <borrowed by>", "Available", or "Unavailable".
     private static Loan? MapAvailability(string availability, Item item, int userId)
     {
         var text = availability.Trim();
 
-        if (text.StartsWith("emprestado", StringComparison.OrdinalIgnoreCase))
+        if (text.StartsWith("loaned", StringComparison.OrdinalIgnoreCase))
         {
             item.AvailabilityStatus = AvailabilityStatus.Loaned;
 
             var detail = text.Contains(':') ? text[(text.IndexOf(':') + 1)..].Trim() : string.Empty;
-            var parts = detail.Split(" para ", 2, StringSplitOptions.TrimEntries);
+            var parts = detail.Split(" to ", 2, StringSplitOptions.TrimEntries);
 
             return new Loan
             {
@@ -154,7 +153,7 @@ public static class DataSeeder
             };
         }
 
-        item.AvailabilityStatus = text.Equals("indisponivel", StringComparison.OrdinalIgnoreCase)
+        item.AvailabilityStatus = text.Equals("unavailable", StringComparison.OrdinalIgnoreCase)
             ? AvailabilityStatus.Unavailable
             : AvailabilityStatus.Available;
 

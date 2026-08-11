@@ -1,0 +1,65 @@
+[
+  {
+    "assetNumber": "1123412452131",
+    "photo": "/img/itens/base_telefonica.jpg",
+    "itemType": "Phone Base",
+    "modelBrand": "Felitron RJ9",
+    "additionalInfo": "Defect in the RJ9 connector",
+    "availability": "Available",
+    "condition": "Defective"
+  },
+  {
+    "assetNumber": "1123412452132",
+    "photo": "/img/itens/desktop_dell.jpg",
+    "itemType": "Desktop Workstation",
+    "modelBrand": "Dell",
+    "additionalInfo": null,
+    "availability": "Available",
+    "condition": "New"
+  },
+  {
+    "assetNumber": "3123412452442",
+    "photo": "/img/itens/fone_biauricular.jpg",
+    "itemType": "Stereo Headset",
+    "modelBrand": "Plantronics 3200",
+    "additionalInfo": null,
+    "availability": "Available",
+    "condition": "Used"
+  },
+  {
+    "assetNumber": "2123412452447",
+    "photo": "/img/itens/fone_monoauricular.jpg",
+    "itemType": "Mono Headset",
+    "modelBrand": "RJ9 Headset",
+    "additionalInfo": "No foam pad",
+    "availability": "Loaned: Gustavo Ferreira to Julia Inacio",
+    "condition": "Used"
+  },
+  {
+    "assetNumber": null,
+    "photo": "/img/itens/moude_com_fio.jpg",
+    "itemType": "Wired Mouse",
+    "modelBrand": "Lenovo",
+    "additionalInfo": null,
+    "availability": "Available",
+    "condition": "Used"
+  },
+  {
+    "assetNumber": "5123417752132",
+    "photo": "/img/itens/notebook_dell.jpg",
+    "itemType": "Laptops",
+    "modelBrand": "Dell Inspiron i7",
+    "additionalInfo": "Purchased for Henrique",
+    "availability": "Unavailable",
+    "condition": "New"
+  },
+  {
+    "assetNumber": null,
+    "photo": "/img/itens/teclado_com_fio.jpg",
+    "itemType": "Wired Keyboard",
+    "modelBrand": "Logitech",
+    "additionalInfo": "Defect in the left Ctrl key",
+    "availability": "Available",
+    "condition": "Defective"
+  }
+]
