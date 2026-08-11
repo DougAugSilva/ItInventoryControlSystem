@@ -10,25 +10,14 @@ import {
   YAxis,
 } from 'recharts';
 import { apiJson } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { ITEM_CONDITION } from '../constants/items';
 import './Dashboard.css';
 
 export default function Dashboard() {
-  const { user } = useAuth();
   const [condition, setCondition] = useState('');
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [alerts, setAlerts] = useState([]);
-  const [itemTypes, setItemTypes] = useState([]);
-  const [thresholds, setThresholds] = useState({});
-  const [thresholdMessage, setThresholdMessage] = useState('');
-
-  function loadAlerts() {
-    apiJson('/api/dashboard/alerts')
-      .then(setAlerts)
-      .catch(() => setAlerts([]));
-  }
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -42,36 +31,10 @@ export default function Dashboard() {
   }, [condition]);
 
   useEffect(() => {
-    loadAlerts();
+    apiJson('/api/dashboard/alerts')
+      .then(setAlerts)
+      .catch(() => setAlerts([]));
   }, []);
-
-  useEffect(() => {
-    if (!user?.isAdmin) return;
-
-    apiJson('/api/item-types').then((types) => {
-      setItemTypes(types);
-      setThresholds(
-        Object.fromEntries(types.map((type) => [type.id, type.minimumQuantity ?? ''])),
-      );
-    });
-  }, [user]);
-
-  async function saveThreshold(typeId) {
-    setThresholdMessage('');
-    const raw = thresholds[typeId];
-    const minimumQuantity = raw === '' ? null : Number(raw);
-
-    try {
-      await apiJson(`/api/item-types/${typeId}`, {
-        method: 'PUT',
-        body: { minimumQuantity },
-      });
-      setThresholdMessage('Threshold saved.');
-      loadAlerts();
-    } catch (err) {
-      setThresholdMessage(err.message);
-    }
-  }
 
   const loanedData = data.filter((d) => d.loanedCount > 0);
 
@@ -162,44 +125,6 @@ export default function Dashboard() {
             </ResponsiveContainer>
           )}
         </div>
-
-        {user?.isAdmin && (
-          <div className="dashboard-thresholds">
-            <h2>Low-stock alert thresholds</h2>
-            {thresholdMessage && <p className="dashboard-threshold-message">{thresholdMessage}</p>}
-            <table className="dashboard-thresholds-table">
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  <th>Minimum quantity</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {itemTypes.map((type) => (
-                  <tr key={type.id}>
-                    <td>{type.name}</td>
-                    <td>
-                      <input
-                        type="number"
-                        min={0}
-                        value={thresholds[type.id] ?? ''}
-                        onChange={(event) =>
-                          setThresholds((current) => ({ ...current, [type.id]: event.target.value }))
-                        }
-                      />
-                    </td>
-                    <td>
-                      <button type="button" onClick={() => saveThreshold(type.id)}>
-                        Save
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </div>
   );
