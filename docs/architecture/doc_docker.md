@@ -37,7 +37,7 @@ This brings up a SQL Server reachable at `localhost:1433` with user `sa` and the
 volume and starts the database from scratch.
 
 After bringing up the container, the backend's connection string (user-secrets, see
-`docs/doc_backend.md`) should point to `Server=localhost,1433;...;Password=<same as .env>`.
+`doc_backend.md`) should point to `Server=localhost,1433;...;Password=<same as .env>`.
 
 ## Docker and WSL
 

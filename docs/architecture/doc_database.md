@@ -7,7 +7,7 @@ generated from them, not a hand-written SQL script.
 ## Where SQL Server actually runs today
 
 The project has a `docker/docker-compose.yml` ready to bring up SQL Server in a container — that
-is the intended setup for the project (see `docs/doc_docker.md`). **But, in the current
+is the intended setup for the project (see `doc_docker.md`). **But, in the current
 development environment, the API points to a SQL Server instance installed natively on this
 machine's Windows**, not the container. This works for development, but it's a configuration
 specific to this machine (port, authentication mode, `sa` password) that doesn't exist anywhere
@@ -15,7 +15,7 @@ else — including the production Linux server. Details on why this matters in
 [`doc_docker.md`](doc_docker.md).
 
 The connection string itself (`ConnectionStrings:DefaultConnection`) is never versioned — it
-lives in the backend's user-secrets (see `docs/doc_backend.md`).
+lives in the backend's user-secrets (see `doc_backend.md`).
 
 ## Tables
 

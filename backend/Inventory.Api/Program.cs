@@ -119,9 +119,9 @@ app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 
-// Sample item photos live in /img at the repository root (outside wwwroot), also served
+// Sample item photos live in /data/img at the repository root (outside wwwroot), also served
 // over http so the frontend can display them.
-var imgPath = Path.Combine(app.Environment.ContentRootPath, "..", "..", "img");
+var imgPath = Path.Combine(app.Environment.ContentRootPath, "..", "..", "data", "img");
 if (Directory.Exists(imgPath))
 {
     app.UseStaticFiles(new StaticFileOptions

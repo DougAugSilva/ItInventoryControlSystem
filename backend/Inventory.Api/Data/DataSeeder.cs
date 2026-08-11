@@ -9,7 +9,7 @@ public static class DataSeeder
     // Seed user passwords are never hardcoded in source (that would leak a real admin
     // account's password to anyone with repository access). They come from configuration
     // (user-secrets in dev; environment variable in other environments) — see
-    // "Seed:SenhaUsuarioTeste" and "Seed:SenhaAdmin" in docs/doc_backend.md.
+    // "Seed:SenhaUsuarioTeste" and "Seed:SenhaAdmin" in docs/architecture/doc_backend.md.
     public static async Task SeedTestUserAsync(InventoryDbContext db, IConfiguration configuration)
     {
         var alreadyExists = await db.Users.AnyAsync(u => u.Username == "john.doe");

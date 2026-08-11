@@ -111,8 +111,8 @@ doesn't pass validation, `ItemsController` responds `400` with the error message
 (gitignored folder — uploaded photos aren't versioned). The relative URL (`/uploads/itens/...`)
 is saved in `Item.PhotoUrl` and served statically by `Program.cs` via `app.UseStaticFiles()`.
 
-*Sample* photos for test items and the site's design images (logos, wallpaper) live in `img/` at
-the repository root (outside `backend/`) and are served separately by a second
+*Sample* photos for test items and the site's design images (logos, wallpaper) live in
+`data/img/` at the repository root (outside `backend/`) and are served separately by a second
 `UseStaticFiles` pointed there, mounted at `/img`.
 
 ## CORS
@@ -127,7 +127,7 @@ even if the API responds normally.
 
 1. If it involves a new table/field: add the `Model`, register it in `InventoryDbContext`
    (`DbSet` + `OnModelCreating` if it needs an index/relationship) and generate the migration
-   (see `docs/doc_database.md`).
+   (see `doc_database.md`).
 2. Create the request/response `Dto`s in `Dtos/` — never return the EF Core `Model` directly from
    the API (avoids leaking internal fields and circular-reference serialization issues).
 3. Create the `Controller` (or add a method to an existing one), with the appropriate

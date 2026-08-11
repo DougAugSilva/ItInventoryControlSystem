@@ -46,7 +46,7 @@ Every item keeps a chronological log of its status/condition changes and any fre
 Each item type can have a minimum-quantity threshold (set by an admin on the Dashboard). When the number of available items of a type drops below it, an alert banner shows up on the Dashboard.
 
 ### User management
-An administrator account named `admin.besttechti` is created, with its password managed outside the system (never in plain text in the code — see `docs/doc_backend.md` and `docs/doc_security.md`). Every logged-in user, including this one, can rotate their own password from the "Change password" option in the user menu. Admins can:
+An administrator account named `admin.besttechti` is created, with its password managed outside the system (never in plain text in the code — see `docs/architecture/doc_backend.md` and `docs/architecture/doc_security.md`). Every logged-in user, including this one, can rotate their own password from the "Change password" option in the user menu. Admins can:
 - Create new users.
 - Deactivate/reactivate existing users (accounts are never hard-deleted, so the items/loans they registered always keep their history).
 - Edit existing users' information, such as usernames, passwords, and administrator status.
@@ -93,7 +93,7 @@ Development uses a Windows environment with WSL, along with ASDF to install and 
 - C# and .NET project structure - 10.0v
 - SQL Server
 - End-to-end HTTPS (real certificate in production; local development certificate during development)
-- Docker — `docker-compose.yml`/`Dockerfile.api` ready for the database and API packaging; the development environment currently runs SQL Server natively on Windows rather than the container (details in `docs/doc_docker.md`)
+- Docker — `docker-compose.yml`/`Dockerfile.api` ready for the database and API packaging; the development environment currently runs SQL Server natively on Windows rather than the container (details in `docs/architecture/doc_docker.md`)
 
 ## Running the project
 For a complete step-by-step guide on how to execute the project, see `docs\execution_manual.md`.
@@ -123,5 +123,5 @@ cd ~/your_folder/ItInventoryControl\frontend && npm run dev
 ```
 
 ## Final notes
-- For more information on each part of the project, see the `docs/` folder — it includes `doc_backend.md`, `doc_database.md`, `doc_docker.md`, `doc_frontend.md`, `doc_security.md`, and `project_structure.md`.
+- For more information on each part of the project, see `docs/architecture/` — it includes `doc_backend.md`, `doc_database.md`, `doc_docker.md`, `doc_frontend.md`, `doc_security.md`, and `project_structure.md`.
 - This project is an adapted, generalized version of a real e-commerce application, built for portfolio purposes. Data, branding, and specific integrations have been replaced with generic/fictional versions.
