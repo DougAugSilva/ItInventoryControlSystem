@@ -1,4 +1,4 @@
-# IT Inventory Control System - 2.0vTest
+# IT Inventory Control System - 2.1vTest
 
 > Made by: Douglas Augusto da Silva.
 
@@ -35,6 +35,10 @@ The following information is available and can be edited when registering new it
 ### Editing already-registered items
 Allows editing all the parameters described above for items already registered in the inventory system, such as updating the asset number or correcting incorrectly entered information.
 
+> Only admin accounts can register brand-new items. Regular users land on the Register page with
+> an existing item already open (chosen at random) and can only update it — inventory
+> "movements" — never create a new registration. The submit button reads "Update item" for them.
+
 ### Searching items in the inventory
 
 The system includes a search mechanism, allowing items to be found by asset number, item name, or a keyword within the item record, and also filtered by the criteria described in section *2.1*, making it easier to find items across the site. Each browser tab keeps its own independent session, so signing in as a different user in another tab no longer logs the first one out.
@@ -48,12 +52,24 @@ Each item type can have a minimum-quantity threshold (set by an admin on the Das
 ### User management
 An administrator account named `admin.besttechti` is created, with its password managed outside the system (never in plain text in the code — see `docs/architecture/doc_backend.md` and `docs/architecture/doc_security.md`). Every logged-in user, including this one, can rotate their own password from the "Change password" option in the user menu. Admins can:
 - Create new users.
-- Deactivate/reactivate existing users (accounts are never hard-deleted, so the items/loans they registered always keep their history).
-- Edit existing users' information, such as usernames, passwords, and administrator status.
+- Deactivate/reactivate existing users.
+- Permanently delete a user — a two-step confirmation: a warning pop-up, then a dedicated page
+  asking for the *acting admin's own* password before the delete goes through. The user's name
+  simply disappears (shows as "Deleted user") from any item, loan, or purchase they touched —
+  nothing else is deleted.
+- Edit existing users' information, such as usernames, passwords, and administrator status —
+  including, now, changing `admin.besttechti`'s own password from this screen, as long as at
+  least one other active admin exists.
 
 An extra tab is enabled to perform these tasks, accessible only to admin accounts.
 
-> For security reasons, the `admin.besttechti` account's username and password cannot be changed through the User Management screen (only via its own self-service password change), nor can another account with the same name be created, nor can it be deactivated. The system also never allows deactivating the last remaining administrator. Every password set or changed must be at least 12 characters long, with an uppercase letter, a lowercase letter, and a number. Login attempts are also rate-limited per minute to make brute-force attacks harder.
+> For security reasons, the `admin.besttechti` account's username can never be changed and it can
+> never be deactivated or deleted, nor can another account with the same name be created. Its
+> password can only be changed here when a second active admin exists, as a safety net. The
+> system also never allows deactivating, deleting, or demoting the last remaining administrator.
+> Every password set or changed must be at least 12 characters long, with an uppercase letter, a
+> lowercase letter, and a number. Login attempts are also rate-limited per minute to make
+> brute-force attacks harder.
 
 ## System sections
 For better organization, the system's features are split across different tabs, as follows.
@@ -62,13 +78,24 @@ For better organization, the system's features are split across different tabs, 
 Where the system user signs in with a username and password.
 
 ### Dashboard
-The home screen. Shows a chart pairing available and loaned equipment by type, a separate chart of loaned equipment by type, low-stock alerts, and (for admins) the alert-threshold editor — all filterable by **item condition**.
+The home screen. Three pie charts (by type, by status, by condition — each with its own
+color-coded legend showing quantities) give an at-a-glance overview of the whole inventory.
+Below them, two bar charts split equipment strictly by availability: what's in stock (top) versus
+what's loaned out or unavailable (bottom), by type — so it's immediately clear what needs
+restocking versus what's sitting idle. Both bar charts are filterable by **item condition**. A
+low-stock alert banner shows up here too, when any item type drops below its configured minimum.
 
 ### Register
 Allows registering and editing items in the inventory, including their history and notes.
 
 ### Equipment
-Lists every registered item, with 3 filters (type, condition, status) and 3 aggregation modes (by type, by condition, by status) that summarize the filtered items into counts per group — like a pivot table. Replaces the previous separate Items and Loans tabs; loan details (technician, borrowed by, due date) show up inline for loaned items.
+Lists every registered item, with 3 filters (type, condition, status) and 3 aggregation modes (by type, by condition, by status) that summarize the filtered items into counts per group — like a pivot table, with each group expandable to see the individual items inside it. Replaces the previous separate Items and Loans tabs; loan details (technician, borrowed by, due date) show up inline for loaned items, and clicking any item's photo or name jumps straight to it on the Register page.
+
+### Item Aspects
+Lets admins create, rename, and delete item types (blocked if the type still has registered items
+or purchases), and holds the low-stock alert threshold editor moved over from the Dashboard.
+
+> Available only to admin accounts.
 
 ### Purchases
 Allows recording equipment purchases: invoice number, supplier, date, and the list of products bought.
@@ -76,7 +103,8 @@ Allows recording equipment purchases: invoice number, supplier, date, and the li
 > Available only to admin accounts.
 
 ### User Management
-Allows creating new users, deactivating/reactivating them, and editing existing users' information (including administrator status).
+Allows creating new users, deactivating/reactivating them, deleting them (with password
+confirmation), and editing existing users' information (including administrator status).
 
 > Available only to admin accounts.
 

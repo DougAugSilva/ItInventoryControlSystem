@@ -21,7 +21,7 @@ lives in the backend's user-secrets (see `doc_backend.md`).
 
 | Table | Model | What it represents |
 |---|---|---|
-| `Users` | `User.cs` | System login. `Username` has a unique index; `IsAdmin` controls access to user management; `IsActive` gates login — users are never hard-deleted (their id stays referenced by the items/loans they registered), only deactivated; `PasswordHash` stores a BCrypt hash, never the plain-text password |
+| `Users` | `User.cs` | System login. `Username` has a unique index; `IsAdmin` controls access to user management; `IsActive` gates login (reversible deactivation); `PasswordHash` stores a BCrypt hash, never the plain-text password. Deleting a user (with password confirmation, see `doc_backend.md`) is a real hard delete — the authorship columns below `SetNull` instead of blocking it |
 | `ItemTypes` | `ItemType.cs` | Fixed list of item types (Phone, Laptop, etc.). `Name` has a unique index. Populated via a migration seed (`HasData`), not manual registration. `MinimumQuantity` (nullable) is the low-stock alert threshold shown on the Dashboard |
 | `Items` | `Item.cs` | An inventory item: asset number, photo, type, model/brand, availability status, and condition |
 | `Loans` | `Loan.cs` | An "outbound" record: item loaned out, by whom (`RegisteredByUserId`), to whom (`BorrowedBy`), when it goes out and when it's due back (`ReturnedAt` is null while still on loan). No longer has its own controller/page — the active loan for an item is embedded in `ItemDto.ActiveLoan` and shown on the Equipment page |
@@ -30,22 +30,25 @@ lives in the backend's user-secrets (see `doc_backend.md`).
 | `PurchaseItems` | `PurchaseItem.cs` | One product line within a `Purchase`: description, quantity, unit price, and an optional link to `ItemType` |
 
 Relationships (all configured in `InventoryDbContext.OnModelCreating`):
-- `Item → ItemType` (N:1, `DeleteBehavior.Restrict` — won't allow deleting a type that has items)
-- `Item → User` (N:1, who registered the item, `Restrict`)
+- `Item → ItemType` (N:1, `DeleteBehavior.Restrict` — won't allow deleting a type that has items;
+  enforced in `ItemTypesController.Delete` with a friendly message before it ever reaches the DB)
+- `Item → User` (N:1, who registered the item, nullable, `SetNull` — deleting the user clears this
+  instead of blocking the deletion or losing the item)
 - `Loan → Item` (N:1, `DeleteBehavior.Cascade` — deleting the item deletes its loan history)
-- `Loan → User` (N:1, who registered the checkout, `Restrict`)
+- `Loan → User` (N:1, who registered the checkout, nullable, `SetNull`)
 - `ItemHistoryEntry → Item` (N:1, `Cascade` — deleting the item deletes its history)
-- `ItemHistoryEntry → User` (N:1, who made the change, `Restrict`)
+- `ItemHistoryEntry → User` (N:1, who made the change, nullable, `SetNull`)
 - `PurchaseItem → Purchase` (N:1, `Cascade` — deleting the purchase deletes its product lines)
 - `PurchaseItem → ItemType` (N:1, optional, `Restrict`)
-- `Purchase → User` (N:1, who registered the purchase, `Restrict`)
+- `Purchase → User` (N:1, who registered the purchase, nullable, `SetNull`)
 
 ## Migrations
 
-Live in `backend/Inventory.Api/Data/Migrations/`:
-
-1. `InitialCreate` — creates the 4 tables above, the unique indexes (`ItemTypes.Name`,
-   `Users.Username`) and seeds the 21 fixed item types.
+Live in `backend/Inventory.Api/Data/Migrations/`, applied in order by filename timestamp. Notable
+ones: `InitialCreate` (the 4 original tables, unique indexes, and the 21 seeded item types),
+`AddUserIsActive` (deactivation), `AddItemHistoryAndMinimumQuantity`, `AddPurchases`, and
+`MakeAuthorshipFksNullable` (switches the `*UserId` authorship columns above from `Restrict` to
+nullable + `SetNull`, enabling real user deletion).
 
 ### Creating a new migration
 

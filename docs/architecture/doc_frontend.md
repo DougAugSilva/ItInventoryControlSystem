@@ -10,7 +10,7 @@ For anything security-related (where the token is stored, password policy, etc.)
 ## Stack
 
 - React 19 + `react-router-dom` 7 (client-side routing)
-- `recharts` (Dashboard's bar chart)
+- `recharts` (Dashboard's bar and pie charts, via the shared `PieChartCard` component)
 - Vite 8 (dev server + build), `@vitejs/plugin-react`
 - `oxlint` for linting (`npm run lint`)
 
@@ -57,23 +57,27 @@ src/
 ```
 /login                → Login (public)
 /                     → Dashboard (home screen)
-/register             → Home ("Register or Edit Item")
+/register             → Home ("Register or Edit Item"; non-admins only update, never create)
 /equipment            → Equipment (filters + type/condition/status aggregation, replaces Items and Loans)
+/item-aspects         → Item Aspects — create/rename/delete item types, low-stock thresholds (Admin only)
 /purchases            → Purchases (Admin only)
 /users                → Users (Admin only)
+/users/:id/delete     → DeleteUserConfirm — password step-up before hard-deleting a user (Admin only)
 ```
 
 Everything except `/login` lives inside `<ProtectedRoute><Layout /></ProtectedRoute>` — without a
-valid session, it redirects to `/login`. The `/users` route has a second layer, `<AdminRoute>`,
-which redirects to `/` if the logged-in user isn't an administrator (`user.isAdmin`). **This
-frontend check exists only to avoid needlessly exposing the UI** — what actually enforces access
-is `[Authorize(Roles = "Admin")]` on the backend's `UsersController`; never rely solely on a
-frontend check to protect sensitive data.
+valid session, it redirects to `/login`. The admin-only routes (`/item-aspects`, `/purchases`,
+`/users`, `/users/:id/delete`) have a second layer, `<AdminRoute>`, which redirects to `/` if the
+logged-in user isn't an administrator (`user.isAdmin`). **This frontend check exists only to avoid
+needlessly exposing the UI** — what actually enforces access is `[Authorize(Roles = "Admin")]` on
+the corresponding backend controllers; never rely solely on a frontend check to protect sensitive
+data.
 
 `AuthContext` keeps the logged-in user in memory (React state) and the JWT token in
-`localStorage` (via `services/api.js`). On page reload, `AuthContext` calls `GET /api/auth/me` to
-restore the session from the saved token; if the token is invalid/expired, it clears it and sends
-the user to `/login`.
+`sessionStorage` (via `services/api.js`) — scoped per browser tab on purpose, so logging in as a
+different user in another tab doesn't affect this one. On page reload, `AuthContext` calls
+`GET /api/auth/me` to restore the session from the saved token; if the token is invalid/expired,
+it clears it and sends the user to `/login`.
 
 ## `services/api.js`
 
@@ -90,7 +94,7 @@ error handling in every call:
 
 ## Shared visual pattern (`styles/page-box.css`)
 
-Every internal page (Home, Dashboard, Loans, Items, Users) follows the same "skeleton": a single
+Every internal page (Home, Dashboard, Equipment, Item Aspects, Purchases, Users) follows the same "skeleton": a single
 white box (`.page-box`) with the title on top (`.page-box-header`, with a thin divider line) and
 the content below (`.page-box-body`), stretching to fill the available height — a LinkedIn
 card-like style. When creating a new page, reuse these three classes instead of styling the

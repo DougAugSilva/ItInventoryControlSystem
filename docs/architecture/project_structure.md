@@ -18,9 +18,9 @@ ItInventoryControl/
 │       │   ├── AuthController.cs        # POST /api/auth/login, GET /api/auth/me
 │       │   ├── DashboardController.cs   # GET /api/dashboard/statistics + /alerts (charts + low-stock banner)
 │       │   ├── ItemsController.cs       # Item CRUD, photo upload, loan lifecycle, history, /aggregate
-│       │   ├── ItemTypesController.cs   # GET /api/item-types; PUT sets MinimumQuantity (Admin only)
+│       │   ├── ItemTypesController.cs   # GET all; POST/PUT/DELETE item types (Admin only)
 │       │   ├── PurchasesController.cs   # Purchase CRUD (Admin only): invoice, supplier, products
-│       │   └── UsersController.cs       # User CRUD (Admin only); protects admin.besttechti
+│       │   └── UsersController.cs       # User CRUD + deactivate/reactivate/delete (Admin only); protects admin.besttechti
 │       ├── Data/
 │       │   ├── SeedItemJson.cs          # DTO mirroring the format of the local seed JSON file
 │       │   ├── DataSeeder.cs            # Seeds the test user and imports the seed JSON
@@ -43,7 +43,7 @@ ItInventoryControl/
 │       │   ├── ItemType.cs              # Includes MinimumQuantity (low-stock alert threshold)
 │       │   ├── Purchase.cs              # A recorded equipment purchase (invoice, supplier, date)
 │       │   ├── PurchaseItem.cs          # One product line within a Purchase
-│       │   └── User.cs                  # Includes IsActive (deactivation instead of hard delete)
+│       │   └── User.cs                  # Includes IsActive (deactivation); can also be hard-deleted
 │       ├── Services/
 │       │   ├── PhotoStorageService.cs   # Validates (jpg/png binary signature, up to 10MB) and saves the photo
 │       │   ├── JwtService.cs            # Generates the JWT token on login
@@ -63,20 +63,24 @@ ItInventoryControl/
 │   │   │   ├── AdminRoute.jsx           # Redirects to "/" if the logged-in user isn't Admin
 │   │   │   ├── ChangePasswordModal.jsx / .css # Self-service "change my password" dialog (Layout's user menu)
 │   │   │   ├── Layout.jsx / .css        # "Fixed chrome" (tabs, logo, search) + side wallpaper
+│   │   │   ├── PieChartCard.jsx / .css  # Pie chart + its own left-side legend (swatch/label/count)
 │   │   │   ├── ProtectedRoute.jsx       # Redirects to /login if there's no session
 │   │   │   ├── SearchBar.jsx / .css     # Search with filters (type/status/condition) in the header
 │   │   │   └── SquareImage.jsx          # Crops any photo into a square using CSS only
 │   │   ├── constants/
-│   │   │   └── items.js                 # Mirrors the backend's AvailabilityStatus/ItemCondition enums
+│   │   │   ├── items.js                 # Mirrors the backend's AvailabilityStatus/ItemCondition enums
+│   │   │   └── chartColors.js           # Fixed-order categorical palette shared by the pie charts
 │   │   ├── context/
 │   │   │   └── AuthContext.jsx          # Login/logout state, JWT token, session
 │   │   ├── pages/                       # One page per route
 │   │   │   ├── Login.jsx / .css         # Login screen (logo, username/password, error)
-│   │   │   ├── Home.jsx / .css          # "Register or Edit Item" (creates and edits items)
-│   │   │   ├── Dashboard.jsx / .css     # Home screen: paired available/loaned charts, low-stock alerts
-│   │   │   ├── Equipment.jsx / .css     # Filters (type/condition/status) + aggregation, replaces Items/Loans
+│   │   │   ├── Home.jsx / .css          # "Register or Edit Item" (Admin: create+edit; others: update only)
+│   │   │   ├── Dashboard.jsx / .css     # Home screen: overview pies, available/not-available charts, alerts
+│   │   │   ├── Equipment.jsx / .css     # Filters (type/condition/status) + expandable aggregation, replaces Items/Loans
+│   │   │   ├── ItemAspects.jsx / .css   # Create/rename/delete item types, low-stock thresholds (Admin only)
 │   │   │   ├── Purchases.jsx / .css     # Register/list equipment purchases (Admin only)
-│   │   │   └── Users.jsx / .css         # "User Management" (Admin only)
+│   │   │   ├── Users.jsx / .css         # "User Management" (Admin only)
+│   │   │   └── DeleteUserConfirm.jsx / .css # Password step-up page before hard-deleting a user (Admin only)
 │   │   ├── services/
 │   │   │   └── api.js                   # fetch wrapper (JSON and multipart) with Authorization Bearer
 │   │   ├── styles/
