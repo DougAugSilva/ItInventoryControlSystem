@@ -1,5 +1,6 @@
 using Inventory.Api.Data;
 using Inventory.Api.Dtos;
+using Inventory.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,36 @@ public class ItemTypesController(InventoryDbContext db) : ControllerBase
             .ToListAsync();
 
         return Ok(types);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<ItemTypeDto>> Create(CreateItemTypeRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest(new { message = "Name is required." });
+        }
+
+        var newName = request.Name.Trim();
+        if (await db.ItemTypes.AnyAsync(t => t.Name == newName))
+        {
+            return BadRequest(new { message = "A type with that name already exists." });
+        }
+
+        var type = new ItemType { Name = newName };
+        db.ItemTypes.Add(type);
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return BadRequest(new { message = "A type with that name already exists." });
+        }
+
+        return Ok(new ItemTypeDto(type.Id, type.Name, type.MinimumQuantity));
     }
 
     [HttpPut("{id:int}")]

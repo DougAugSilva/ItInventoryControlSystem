@@ -6,6 +6,9 @@ export default function ItemAspects() {
   const [itemTypes, setItemTypes] = useState([]);
   const [names, setNames] = useState({});
   const [thresholds, setThresholds] = useState({});
+  const [newTypeName, setNewTypeName] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createMessage, setCreateMessage] = useState('');
   const [typesMessage, setTypesMessage] = useState('');
   const [thresholdMessage, setThresholdMessage] = useState('');
 
@@ -18,6 +21,28 @@ export default function ItemAspects() {
   }
 
   useEffect(load, []);
+
+  async function createType(event) {
+    event.preventDefault();
+    setCreateMessage('');
+
+    if (!newTypeName.trim()) {
+      setCreateMessage('Name cannot be empty.');
+      return;
+    }
+
+    setCreating(true);
+    try {
+      await apiJson('/api/item-types', { method: 'POST', body: { name: newTypeName.trim() } });
+      setCreateMessage('Type created.');
+      setNewTypeName('');
+      load();
+    } catch (err) {
+      setCreateMessage(err.message);
+    } finally {
+      setCreating(false);
+    }
+  }
 
   async function saveName(type) {
     setTypesMessage('');
@@ -78,6 +103,23 @@ export default function ItemAspects() {
       </div>
 
       <div className="page-box-body">
+        <section className="item-aspects-section">
+          <h2>Creating item types</h2>
+          {createMessage && <p className="item-aspects-message">{createMessage}</p>}
+          <form className="item-aspects-create-form" onSubmit={createType}>
+            <input
+              type="text"
+              maxLength={50}
+              placeholder="New type name"
+              value={newTypeName}
+              onChange={(event) => setNewTypeName(event.target.value)}
+            />
+            <button type="submit" disabled={creating}>
+              {creating ? 'Creating...' : 'Create'}
+            </button>
+          </form>
+        </section>
+
         <section className="item-aspects-section">
           <h2>Editing item types</h2>
           {typesMessage && <p className="item-aspects-message">{typesMessage}</p>}

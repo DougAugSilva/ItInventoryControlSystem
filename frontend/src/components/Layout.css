@@ -103,6 +103,11 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  /* Fixed (viewport-relative, not element-relative) so the visible crop of the wallpaper
+     stays identical across pages — otherwise background-size: cover recomputes its zoom
+     against each page's own content height, making the image appear to shift between
+     shorter and taller pages. */
+  background-attachment: fixed;
 }
 
 .layout-content-inner {
