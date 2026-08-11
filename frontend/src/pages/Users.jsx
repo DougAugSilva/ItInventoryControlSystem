@@ -36,6 +36,10 @@ export default function Users() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  const activeAdminCount = users.filter((u) => u.isAdmin && u.isActive).length;
+  const editingUser = users.find((u) => u.id === editingId);
+  const editingProtectedAdmin = editingUser?.username === PROTECTED_ADMIN_USERNAME;
+
   function startEditing(user) {
     setEditingId(user.id);
     setForm({ username: user.username, fullName: user.fullName, password: '', isAdmin: user.isAdmin });
@@ -133,8 +137,14 @@ export default function Users() {
               type="text"
               value={form.username}
               onChange={(event) => updateField('username', event.target.value)}
+              readOnly={editingProtectedAdmin}
               required
             />
+            {editingProtectedAdmin && (
+              <span className="users-password-hint">
+                The default administrator account cannot be renamed — only its password can change here.
+              </span>
+            )}
           </label>
 
           {!editingId && (
@@ -167,6 +177,7 @@ export default function Users() {
             <input
               type="checkbox"
               checked={form.isAdmin}
+              disabled={editingProtectedAdmin}
               onChange={(event) => updateField('isAdmin', event.target.checked)}
             />
             Administrator
@@ -204,6 +215,7 @@ export default function Users() {
             <tbody>
               {users.map((user) => {
                 const protectedUser = user.username === PROTECTED_ADMIN_USERNAME;
+                const editBlocked = protectedUser && activeAdminCount <= 1;
                 return (
                   <tr key={user.id}>
                     <td>{user.username}</td>
@@ -214,8 +226,14 @@ export default function Users() {
                     <td className="users-actions">
                       <button
                         type="button"
-                        disabled={protectedUser}
-                        title={protectedUser ? 'The default administrator account cannot be edited.' : undefined}
+                        disabled={editBlocked}
+                        title={
+                          editBlocked
+                            ? 'Add another active administrator before changing this account’s password.'
+                            : protectedUser
+                              ? 'Only the password can be changed for the default administrator account.'
+                              : undefined
+                        }
                         onClick={() => startEditing(user)}
                       >
                         Edit

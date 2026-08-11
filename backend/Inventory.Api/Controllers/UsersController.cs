@@ -87,29 +87,48 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return NotFound();
         }
 
-        if (user.Username == ProtectedAdminUsername)
+        var isProtectedAdmin = user.Username == ProtectedAdminUsername;
+
+        if (isProtectedAdmin)
         {
-            return BadRequest(new { message = "The default administrator account cannot be changed." });
+            // The protected account's username/admin status never change through this screen —
+            // only its password can, and only when another admin exists to fall back on.
+            if (request.Username.Trim() != ProtectedAdminUsername)
+            {
+                return BadRequest(new { message = "The default administrator account cannot be renamed." });
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Password) &&
+                await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+            {
+                return BadRequest(new
+                {
+                    message = "There must be at least one other active administrator before changing this account's password here.",
+                });
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(request.Username))
+            {
+                return BadRequest(new { message = "Username is required." });
+            }
+
+            var newUsername = request.Username.Trim();
+            if (await db.Users.AnyAsync(u => u.Id != id && u.Username == newUsername))
+            {
+                return BadRequest(new { message = "A user with that name already exists." });
+            }
+
+            if (user.IsAdmin && !request.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+            {
+                return BadRequest(new { message = "The only active administrator account cannot be demoted." });
+            }
+
+            user.Username = newUsername;
+            user.IsAdmin = request.IsAdmin;
         }
 
-        if (string.IsNullOrWhiteSpace(request.Username))
-        {
-            return BadRequest(new { message = "Username is required." });
-        }
-
-        var newUsername = request.Username.Trim();
-        if (await db.Users.AnyAsync(u => u.Id != id && u.Username == newUsername))
-        {
-            return BadRequest(new { message = "A user with that name already exists." });
-        }
-
-        if (user.IsAdmin && !request.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
-        {
-            return BadRequest(new { message = "The only active administrator account cannot be demoted." });
-        }
-
-        user.Username = newUsername;
-        user.IsAdmin = request.IsAdmin;
         if (!string.IsNullOrWhiteSpace(request.Password))
         {
             var passwordError = PasswordPolicy.Validate(request.Password);
