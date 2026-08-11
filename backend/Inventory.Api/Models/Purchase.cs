@@ -10,7 +10,10 @@ public class Purchase
     public DateTime PurchaseDate { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public int CreatedByUserId { get; set; }
+
+    // Nullable: SetNull if the user who registered this purchase is later deleted (see
+    // Item.CreatedByUserId).
+    public int? CreatedByUserId { get; set; }
     public User? CreatedByUser { get; set; }
 
     public ICollection<PurchaseItem> Items { get; set; } = [];

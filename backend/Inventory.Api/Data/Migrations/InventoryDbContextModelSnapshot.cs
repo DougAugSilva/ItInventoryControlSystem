@@ -47,7 +47,7 @@ namespace Inventory.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CreatedByUserId")
+                    b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int>("ItemTypeId")
@@ -84,7 +84,7 @@ namespace Inventory.Api.Data.Migrations
                     b.Property<DateTime>("ChangedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("ChangedByUserId")
+                    b.Property<int?>("ChangedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int>("ItemId")
@@ -265,7 +265,7 @@ namespace Inventory.Api.Data.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
-                    b.Property<int>("RegisteredByUserId")
+                    b.Property<int?>("RegisteredByUserId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("ReturnDueDate")
@@ -299,7 +299,7 @@ namespace Inventory.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CreatedByUserId")
+                    b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
 
                     b.Property<string>("InvoiceNumber")
@@ -399,8 +399,7 @@ namespace Inventory.Api.Data.Migrations
                     b.HasOne("Inventory.Api.Models.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Inventory.Api.Models.ItemType", "ItemType")
                         .WithMany("Items")
@@ -418,8 +417,7 @@ namespace Inventory.Api.Data.Migrations
                     b.HasOne("Inventory.Api.Models.User", "ChangedByUser")
                         .WithMany()
                         .HasForeignKey("ChangedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Inventory.Api.Models.Item", "Item")
                         .WithMany("HistoryEntries")
@@ -443,8 +441,7 @@ namespace Inventory.Api.Data.Migrations
                     b.HasOne("Inventory.Api.Models.User", "RegisteredByUser")
                         .WithMany()
                         .HasForeignKey("RegisteredByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Item");
 
@@ -456,8 +453,7 @@ namespace Inventory.Api.Data.Migrations
                     b.HasOne("Inventory.Api.Models.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("CreatedByUser");
                 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiJson } from '../services/api';
 import './Users.css';
 
@@ -14,6 +15,7 @@ function formatDate(iso) {
 }
 
 export default function Users() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -119,6 +121,17 @@ export default function Users() {
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  function confirmDeleteUser(user) {
+    const confirmed = window.confirm(
+      "Are you sure you want to do this? All of this user's records in the system will be deleted, including their name on items they registered or processed.",
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    navigate(`/users/${user.id}/delete`, { state: { username: user.username } });
   }
 
   return (
@@ -253,6 +266,15 @@ export default function Users() {
                           Reactivate
                         </button>
                       )}
+                      <button
+                        type="button"
+                        className="users-remove"
+                        disabled={protectedUser}
+                        title={protectedUser ? 'The default administrator account cannot be deleted.' : undefined}
+                        onClick={() => confirmDeleteUser(user)}
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 );

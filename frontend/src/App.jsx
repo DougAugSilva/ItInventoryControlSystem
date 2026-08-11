@@ -10,6 +10,7 @@ import Equipment from './pages/Equipment';
 import ItemAspects from './pages/ItemAspects';
 import Purchases from './pages/Purchases';
 import Users from './pages/Users';
+import DeleteUserConfirm from './pages/DeleteUserConfirm';
 
 export default function App() {
   return (
@@ -47,6 +48,14 @@ export default function App() {
             element={
               <AdminRoute>
                 <Users />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/users/:id/delete"
+            element={
+              <AdminRoute>
+                <DeleteUserConfirm />
               </AdminRoute>
             }
           />

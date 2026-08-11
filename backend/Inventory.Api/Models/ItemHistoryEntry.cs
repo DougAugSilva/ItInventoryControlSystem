@@ -11,7 +11,8 @@ public class ItemHistoryEntry
 
     public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
 
-    public int ChangedByUserId { get; set; }
+    // Nullable: SetNull if the user who made the change is later deleted (see Item.CreatedByUserId).
+    public int? ChangedByUserId { get; set; }
     public User? ChangedByUser { get; set; }
 
     public string? Note { get; set; }

@@ -152,9 +152,8 @@ public class UsersController(InventoryDbContext db) : ControllerBase
         return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
     }
 
-    // Users are never hard-deleted: their id stays referenced by the items/loans they
-    // registered (FK is Restrict), so deleting the row would either fail or silently orphan
-    // that history. Deactivation keeps the account but blocks it from logging in.
+    // Deactivation keeps the account but blocks it from logging in — the reversible,
+    // no-confirmation-required alternative to Delete below.
     [HttpPut("{id:int}/deactivate")]
     [EnableRateLimiting("SensitiveActions")]
     public async Task<ActionResult<UserDto>> Deactivate(int id)
@@ -200,6 +199,47 @@ public class UsersController(InventoryDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
+    }
+
+    // Hard delete, gated behind the acting admin's own password (a step-up confirmation,
+    // separate from the deactivate/reactivate toggle above). Item/Loan/Purchase/ItemHistory
+    // authorship FKs are SetNull, so the user's name simply disappears from records they
+    // touched instead of blocking the deletion or losing that history.
+    [HttpDelete("{id:int}")]
+    [EnableRateLimiting("SensitiveActions")]
+    public async Task<IActionResult> Delete(int id, DeleteUserRequest request)
+    {
+        var actingAdmin = await db.Users.FindAsync(CurrentUserId());
+        if (actingAdmin is null || !BCrypt.Net.BCrypt.Verify(request.AdminPassword, actingAdmin.PasswordHash))
+        {
+            return BadRequest(new { message = "Incorrect password." });
+        }
+
+        var user = await db.Users.FindAsync(id);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        if (id == CurrentUserId())
+        {
+            return BadRequest(new { message = "You cannot delete your own user." });
+        }
+
+        if (user.Username == ProtectedAdminUsername)
+        {
+            return BadRequest(new { message = "The default administrator account cannot be deleted." });
+        }
+
+        if (user.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+        {
+            return BadRequest(new { message = "The only active administrator account cannot be deleted." });
+        }
+
+        db.Users.Remove(user);
+        await db.SaveChangesAsync();
+
+        return NoContent();
     }
 
     private int CurrentUserId() => int.Parse(User.FindFirstValue("uid")!);

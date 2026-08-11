@@ -96,7 +96,7 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
         purchase.Supplier,
         purchase.PurchaseDate,
         purchase.CreatedAt,
-        purchase.CreatedByUser?.FullName ?? string.Empty,
+        purchase.CreatedByUser?.FullName ?? "Deleted user",
         purchase.Items.Select(i => new PurchaseItemDto(
             i.Id, i.ItemTypeId, i.ItemType?.Name, i.Description, i.Quantity, i.UnitPrice)));
 }

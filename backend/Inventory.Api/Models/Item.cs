@@ -19,7 +19,10 @@ public class Item
     public ItemCondition Condition { get; set; } = ItemCondition.New;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public int CreatedByUserId { get; set; }
+
+    // Nullable: if the user who registered this item is later deleted, this is set to null
+    // (SetNull) instead of blocking the deletion or losing the item itself.
+    public int? CreatedByUserId { get; set; }
     public User? CreatedByUser { get; set; }
 
     public DateTime? UpdatedAt { get; set; }

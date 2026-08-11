@@ -269,7 +269,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             .OrderByDescending(h => h.ChangedAt)
             .Select(h => new ItemHistoryDto(
                 h.ChangedAt,
-                h.ChangedByUser!.FullName,
+                h.ChangedByUser != null ? h.ChangedByUser.FullName : "Deleted user",
                 h.Note,
                 h.PreviousStatus,
                 h.NewStatus,
@@ -336,7 +336,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             item.AvailabilityStatus,
             item.Condition,
             item.CreatedAt,
-            item.CreatedByUser?.FullName ?? string.Empty,
+            item.CreatedByUser?.FullName ?? "Deleted user",
             openLoan is null
                 ? null
                 : new LoanInfoDto(openLoan.ReturnDueDate, openLoan.Technician, openLoan.BorrowedBy));
