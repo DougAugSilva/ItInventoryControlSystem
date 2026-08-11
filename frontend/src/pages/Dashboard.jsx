@@ -98,11 +98,11 @@ export default function Dashboard() {
       <div className="page-box-body">
         {alerts.length > 0 && (
           <div className="dashboard-alerts">
-            <strong>Low stock:</strong>
             <ul>
               {alerts.map((alert) => (
                 <li key={alert.typeName}>
-                  {alert.typeName}: {alert.availableCount} available (minimum {alert.minimumQuantity})
+                  The item {alert.typeName} is down to {alert.minimumQuantity}. You might want to
+                  consider a purchase!
                 </li>
               ))}
             </ul>
