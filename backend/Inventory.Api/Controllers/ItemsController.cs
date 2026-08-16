@@ -15,13 +15,34 @@ namespace Inventory.Api.Controllers;
 [Authorize]
 public class ItemsController(InventoryDbContext db, PhotoStorageService photoStorage) : ControllerBase
 {
+    // Used to sort by condition/status alphabetically by their displayed label rather than by
+    // the underlying enum's numeric value (the two don't always agree — see Condition below).
+    private static readonly Dictionary<ItemCondition, string> ConditionLabels = new()
+    {
+        [ItemCondition.New] = "New",
+        [ItemCondition.Used] = "Used",
+        [ItemCondition.Defective] = "Under Maintenance",
+        [ItemCondition.Broken] = "Broken",
+    };
+
+    private static readonly Dictionary<AvailabilityStatus, string> StatusLabels = new()
+    {
+        [AvailabilityStatus.Available] = "Available",
+        [AvailabilityStatus.Loaned] = "Loaned",
+        [AvailabilityStatus.Unavailable] = "Unavailable",
+    };
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ItemDto>>> List(
         [FromQuery] string? search,
         [FromQuery] int? itemTypeId,
         [FromQuery] AvailabilityStatus? status,
         [FromQuery] ItemCondition? condition,
-        [FromQuery] string? sort)
+        [FromQuery] string? sort,
+        [FromQuery] string? sortBy,
+        [FromQuery] string? sortDir,
+        [FromQuery] int? skip,
+        [FromQuery] int? take)
     {
         var query = ApplyFilters(
             db.Items.Include(i => i.ItemType).Include(i => i.CreatedByUser).Include(i => i.Loans),
@@ -30,12 +51,52 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             status,
             condition);
 
-        query = sort == "recent"
-            ? query.OrderByDescending(i => i.CreatedAt)
-            : query.OrderBy(i => i.ModelBrand);
-
         var items = await query.ToListAsync();
+        items = SortItems(items, sort, sortBy, sortDir);
+
+        Response.Headers.Append("X-Total-Count", items.Count.ToString());
+
+        if (skip is not null)
+        {
+            items = items.Skip(skip.Value).ToList();
+        }
+
+        if (take is not null)
+        {
+            items = items.Take(take.Value).ToList();
+        }
+
         return Ok(items.Select(MapToDto));
+    }
+
+    // sortBy/sortDir drive the Equipment page's clickable column headers. When absent, falls
+    // back to the legacy `sort=recent` flag (still used by SearchBar and the aggregate view's
+    // full-item fetch) so those callers keep their existing behavior unchanged.
+    private static List<Item> SortItems(List<Item> items, string? sort, string? sortBy, string? sortDir)
+    {
+        if (sortBy is null)
+        {
+            return sort == "recent"
+                ? items.OrderByDescending(i => i.CreatedAt).ToList()
+                : items.OrderBy(i => i.ModelBrand, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        var descending = sortDir == "desc" || (sortBy == "date" && sortDir is null);
+
+        IOrderedEnumerable<Item> Order<TKey>(Func<Item, TKey> keySelector, IComparer<TKey>? comparer = null) =>
+            descending
+                ? items.OrderByDescending(keySelector, comparer)
+                : items.OrderBy(keySelector, comparer);
+
+        return sortBy switch
+        {
+            "item" => Order(i => i.ModelBrand, StringComparer.OrdinalIgnoreCase).ToList(),
+            "status" => Order(i => StatusLabels[i.AvailabilityStatus], StringComparer.OrdinalIgnoreCase).ToList(),
+            "condition" => Order(i => ConditionLabels[i.Condition], StringComparer.OrdinalIgnoreCase).ToList(),
+            "registeredBy" => Order(i => i.CreatedByUser?.FullName ?? string.Empty, StringComparer.OrdinalIgnoreCase).ToList(),
+            "date" => Order(i => i.CreatedAt).ToList(),
+            _ => items,
+        };
     }
 
     // Pivot-table-style aggregation for the Equipment page: same filters as List, but grouped

@@ -128,3 +128,37 @@
 .equipment-subtable tbody tr:last-child td {
   border-bottom: none;
 }
+
+.equipment-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+.equipment-sort-arrow {
+  font-size: 0.7rem;
+}
+
+.equipment-load-more {
+  display: block;
+  margin: var(--space-lg) auto 0;
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.equipment-load-more:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

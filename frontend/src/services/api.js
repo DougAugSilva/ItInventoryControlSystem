@@ -47,6 +47,21 @@ export async function apiJson(path, { method = 'GET', body } = {}) {
   return handleResponse(response);
 }
 
+// Like apiJson, but also surfaces the X-Total-Count header the paginated /api/items list
+// endpoint sends — needed to know whether a "Load more" button should still show.
+export async function apiJsonPaged(path) {
+  const headers = {};
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_URL}${path}`, { headers });
+  const totalCount = Number(response.headers.get('X-Total-Count') ?? 0);
+  const data = await handleResponse(response);
+  return { data: data ?? [], totalCount };
+}
+
 export async function apiForm(path, { method = 'POST', formData }) {
   const headers = {};
   const token = getToken();

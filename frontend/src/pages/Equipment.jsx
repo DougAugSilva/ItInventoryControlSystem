@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiJson, fileUrl } from '../services/api';
+import { apiJson, apiJsonPaged, fileUrl } from '../services/api';
 import { AVAILABILITY_STATUS, ITEM_CONDITION, availabilityLabel, conditionLabel } from '../constants/items';
 import SquareImage from '../components/SquareImage';
 import './Equipment.css';
@@ -10,6 +10,16 @@ const AGGREGATIONS = [
   { value: 'type', label: 'By type' },
   { value: 'condition', label: 'By condition' },
   { value: 'status', label: 'By status' },
+];
+
+const PAGE_SIZE = 10;
+
+const COLUMNS = [
+  { key: 'item', label: 'Item', defaultDir: 'asc' },
+  { key: 'status', label: 'Status', defaultDir: 'asc' },
+  { key: 'condition', label: 'Condition', defaultDir: 'asc' },
+  { key: 'date', label: 'Date', defaultDir: 'desc' },
+  { key: 'registeredBy', label: 'Registered by', defaultDir: 'asc' },
 ];
 
 function formatDate(iso) {
@@ -37,27 +47,34 @@ export default function Equipment() {
   const [aggregateRows, setAggregateRows] = useState([]);
   const [expandedGroups, setExpandedGroups] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [sortBy, setSortBy] = useState('date');
+  const [sortDir, setSortDir] = useState('desc');
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => {
     apiJson('/api/item-types').then(setItemTypes).catch(() => setItemTypes([]));
   }, []);
 
-  useEffect(() => {
+  const buildFilterParams = useCallback(() => {
     const params = new URLSearchParams();
     if (itemTypeId !== '') params.set('itemTypeId', itemTypeId);
     if (status !== '') params.set('status', status);
     if (condition !== '') params.set('condition', condition);
+    return params;
+  }, [itemTypeId, status, condition]);
 
+  useEffect(() => {
     setLoading(true);
     setError('');
     setExpandedGroups(new Set());
 
     if (aggregateBy) {
-      const aggregateParams = new URLSearchParams(params);
+      const aggregateParams = buildFilterParams();
       aggregateParams.set('groupBy', aggregateBy);
 
-      const itemParams = new URLSearchParams(params);
+      const itemParams = buildFilterParams();
       itemParams.set('sort', 'recent');
 
       Promise.all([
@@ -71,13 +88,47 @@ export default function Equipment() {
         .catch(() => setError('Could not load the aggregated equipment.'))
         .finally(() => setLoading(false));
     } else {
-      params.set('sort', 'recent');
-      apiJson(`/api/items?${params.toString()}`)
-        .then(setItems)
+      const params = buildFilterParams();
+      params.set('sortBy', sortBy);
+      params.set('sortDir', sortDir);
+      params.set('skip', '0');
+      params.set('take', String(PAGE_SIZE));
+
+      apiJsonPaged(`/api/items?${params.toString()}`)
+        .then(({ data, totalCount: total }) => {
+          setItems(data);
+          setTotalCount(total);
+        })
         .catch(() => setError('Could not load equipment.'))
         .finally(() => setLoading(false));
     }
-  }, [itemTypeId, status, condition, aggregateBy]);
+  }, [buildFilterParams, aggregateBy, sortBy, sortDir]);
+
+  function loadMore() {
+    const params = buildFilterParams();
+    params.set('sortBy', sortBy);
+    params.set('sortDir', sortDir);
+    params.set('skip', String(items.length));
+    params.set('take', String(PAGE_SIZE));
+
+    setLoadingMore(true);
+    apiJsonPaged(`/api/items?${params.toString()}`)
+      .then(({ data, totalCount: total }) => {
+        setItems((current) => [...current, ...data]);
+        setTotalCount(total);
+      })
+      .catch(() => setError('Could not load more equipment.'))
+      .finally(() => setLoadingMore(false));
+  }
+
+  function handleSort(column) {
+    if (sortBy === column) {
+      setSortDir((current) => (current === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(column);
+      setSortDir(COLUMNS.find((c) => c.key === column)?.defaultDir ?? 'asc');
+    }
+  }
 
   function toggleGroup(groupLabel) {
     setExpandedGroups((current) => {
@@ -242,7 +293,7 @@ export default function Equipment() {
           <>
             {!loading && (
               <p className="equipment-total">
-                Total: {items.length} item{items.length === 1 ? '' : 's'}
+                Showing {items.length} of {totalCount} item{totalCount === 1 ? '' : 's'}
               </p>
             )}
             {!loading && items.length === 0 && !error && (
@@ -252,16 +303,26 @@ export default function Equipment() {
               <table className="equipment-table">
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th>Status</th>
-                    <th>Condition</th>
-                    <th>Date</th>
-                    <th>Registered by</th>
+                    {COLUMNS.map((column) => (
+                      <th key={column.key}>
+                        <button type="button" className="equipment-sort-button" onClick={() => handleSort(column.key)}>
+                          {column.label}
+                          {sortBy === column.key && (
+                            <span className="equipment-sort-arrow">{sortDir === 'asc' ? '▲' : '▼'}</span>
+                          )}
+                        </button>
+                      </th>
+                    ))}
                     <th>Loan details</th>
                   </tr>
                 </thead>
                 <tbody>{items.map((item) => renderItemRow(item))}</tbody>
               </table>
+            )}
+            {!loading && items.length < totalCount && (
+              <button type="button" className="equipment-load-more" onClick={loadMore} disabled={loadingMore}>
+                {loadingMore ? 'Loading...' : 'Load more items'}
+              </button>
             )}
           </>
         )}
