@@ -1,4 +1,4 @@
-# IT Inventory Control System - 2.1vTest
+# IT Inventory Control System - 2.1v
 
 > Made by: Douglas Augusto da Silva.
 
