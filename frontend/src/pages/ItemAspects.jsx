@@ -4,19 +4,20 @@ import './ItemAspects.css';
 
 export default function ItemAspects() {
   const [itemTypes, setItemTypes] = useState([]);
-  const [names, setNames] = useState({});
-  const [thresholds, setThresholds] = useState({});
+  const [edits, setEdits] = useState({});
   const [newTypeName, setNewTypeName] = useState('');
   const [creating, setCreating] = useState(false);
   const [createMessage, setCreateMessage] = useState('');
   const [typesMessage, setTypesMessage] = useState('');
-  const [thresholdMessage, setThresholdMessage] = useState('');
 
   function load() {
     apiJson('/api/item-types').then((types) => {
       setItemTypes(types);
-      setNames(Object.fromEntries(types.map((type) => [type.id, type.name])));
-      setThresholds(Object.fromEntries(types.map((type) => [type.id, type.minimumQuantity ?? ''])));
+      setEdits(
+        Object.fromEntries(
+          types.map((type) => [type.id, { name: type.name, minimumQuantity: type.minimumQuantity ?? '' }]),
+        ),
+      );
     });
   }
 
@@ -44,18 +45,21 @@ export default function ItemAspects() {
     }
   }
 
-  async function saveName(type) {
+  async function saveType(type) {
     setTypesMessage('');
-    const newName = (names[type.id] ?? '').trim();
-    if (!newName) {
+    const edit = edits[type.id] ?? { name: '', minimumQuantity: '' };
+    const name = edit.name.trim();
+    if (!name) {
       setTypesMessage('Name cannot be empty.');
       return;
     }
 
+    const minimumQuantity = edit.minimumQuantity === '' ? null : Number(edit.minimumQuantity);
+
     try {
       await apiJson(`/api/item-types/${type.id}`, {
         method: 'PUT',
-        body: { name: newName, minimumQuantity: type.minimumQuantity },
+        body: { name, minimumQuantity },
       });
       setTypesMessage('Type updated.');
       load();
@@ -79,21 +83,11 @@ export default function ItemAspects() {
     }
   }
 
-  async function saveThreshold(type) {
-    setThresholdMessage('');
-    const raw = thresholds[type.id];
-    const minimumQuantity = raw === '' ? null : Number(raw);
-
-    try {
-      await apiJson(`/api/item-types/${type.id}`, {
-        method: 'PUT',
-        body: { name: type.name, minimumQuantity },
-      });
-      setThresholdMessage('Threshold saved.');
-      load();
-    } catch (err) {
-      setThresholdMessage(err.message);
-    }
+  function updateEdit(typeId, field, value) {
+    setEdits((current) => ({
+      ...current,
+      [typeId]: { ...current[typeId], [field]: value },
+    }));
   }
 
   return (
@@ -121,14 +115,15 @@ export default function ItemAspects() {
         </section>
 
         <section className="item-aspects-section">
-          <h2>Editing item types</h2>
+          <h2>Item types</h2>
           {typesMessage && <p className="item-aspects-message">{typesMessage}</p>}
           <table className="item-aspects-table">
             <thead>
               <tr>
                 <th>Name</th>
-                <th></th>
-                <th></th>
+                <th>Minimum quantity</th>
+                <th>Save</th>
+                <th>Delete</th>
               </tr>
             </thead>
             <tbody>
@@ -138,56 +133,26 @@ export default function ItemAspects() {
                     <input
                       type="text"
                       maxLength={50}
-                      value={names[type.id] ?? ''}
-                      onChange={(event) =>
-                        setNames((current) => ({ ...current, [type.id]: event.target.value }))
-                      }
+                      value={edits[type.id]?.name ?? ''}
+                      onChange={(event) => updateEdit(type.id, 'name', event.target.value)}
                     />
                   </td>
                   <td>
-                    <button type="button" onClick={() => saveName(type)}>
+                    <input
+                      type="number"
+                      min={0}
+                      value={edits[type.id]?.minimumQuantity ?? ''}
+                      onChange={(event) => updateEdit(type.id, 'minimumQuantity', event.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <button type="button" onClick={() => saveType(type)}>
                       Save
                     </button>
                   </td>
                   <td>
                     <button type="button" className="item-aspects-delete" onClick={() => deleteType(type)}>
                       Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
-        <section className="item-aspects-section">
-          <h2>Low-stock alert thresholds</h2>
-          {thresholdMessage && <p className="item-aspects-message">{thresholdMessage}</p>}
-          <table className="item-aspects-table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Minimum quantity</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {itemTypes.map((type) => (
-                <tr key={type.id}>
-                  <td>{type.name}</td>
-                  <td>
-                    <input
-                      type="number"
-                      min={0}
-                      value={thresholds[type.id] ?? ''}
-                      onChange={(event) =>
-                        setThresholds((current) => ({ ...current, [type.id]: event.target.value }))
-                      }
-                    />
-                  </td>
-                  <td>
-                    <button type="button" onClick={() => saveThreshold(type)}>
-                      Save
                     </button>
                   </td>
                 </tr>
