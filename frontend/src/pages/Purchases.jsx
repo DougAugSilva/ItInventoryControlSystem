@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { apiJson } from '../services/api';
+import { useEffect, useMemo, useState } from 'react';
+import { apiForm, apiJson, fileUrl } from '../services/api';
 import './Purchases.css';
 
 const EMPTY_ITEM = { itemTypeId: '', description: '', quantity: 1, unitPrice: '' };
 const EMPTY_FORM = { invoiceNumber: '', supplier: '', purchaseDate: '', items: [{ ...EMPTY_ITEM }] };
+const ALLOWED_INVOICE_TYPES = ['application/pdf', 'text/xml', 'application/xml', 'image/jpeg', 'image/png'];
 
 function formatDate(iso) {
   if (!iso) return '—';
@@ -15,9 +16,14 @@ export default function Purchases() {
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [invoiceFile, setInvoiceFile] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyFrom, setHistoryFrom] = useState('');
+  const [historyTo, setHistoryTo] = useState('');
 
   function load() {
     setLoading(true);
@@ -47,6 +53,24 @@ export default function Purchases() {
     setForm((current) => ({ ...current, items: current.items.filter((_, i) => i !== index) }));
   }
 
+  function handleInvoiceFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const isXml = file.name.toLowerCase().endsWith('.xml');
+    if (!ALLOWED_INVOICE_TYPES.includes(file.type) && !isXml) {
+      setError('The invoice must be a PDF, XML, JPG, or PNG file.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('The invoice file must be at most 10MB.');
+      return;
+    }
+
+    setError('');
+    setInvoiceFile(file);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
@@ -62,24 +86,29 @@ export default function Purchases() {
       return;
     }
 
+    const data = new FormData();
+    data.append('InvoiceNumber', form.invoiceNumber);
+    if (form.supplier) data.append('Supplier', form.supplier);
+    data.append('PurchaseDate', form.purchaseDate);
+    data.append(
+      'ItemsJson',
+      JSON.stringify(
+        form.items.map((item) => ({
+          itemTypeId: item.itemTypeId || null,
+          description: item.description,
+          quantity: Number(item.quantity),
+          unitPrice: item.unitPrice === '' ? null : Number(item.unitPrice),
+        })),
+      ),
+    );
+    if (invoiceFile) data.append('InvoiceFile', invoiceFile);
+
     setSaving(true);
     try {
-      await apiJson('/api/purchases', {
-        method: 'POST',
-        body: {
-          invoiceNumber: form.invoiceNumber,
-          supplier: form.supplier || null,
-          purchaseDate: form.purchaseDate,
-          items: form.items.map((item) => ({
-            itemTypeId: item.itemTypeId || null,
-            description: item.description,
-            quantity: Number(item.quantity),
-            unitPrice: item.unitPrice === '' ? null : Number(item.unitPrice),
-          })),
-        },
-      });
+      await apiForm('/api/purchases', { method: 'POST', formData: data });
       setMessage('Purchase registered successfully.');
       setForm(EMPTY_FORM);
+      setInvoiceFile(null);
       load();
     } catch (err) {
       setError(err.message);
@@ -87,6 +116,32 @@ export default function Purchases() {
       setSaving(false);
     }
   }
+
+  const filteredPurchases = useMemo(() => {
+    const term = historySearch.trim().toLowerCase();
+    const from = historyFrom ? new Date(historyFrom) : null;
+    const to = historyTo ? new Date(historyTo) : null;
+
+    return purchases.filter((purchase) => {
+      if (term) {
+        const haystack = [
+          purchase.invoiceNumber,
+          purchase.supplier,
+          ...purchase.items.flatMap((item) => [item.description, item.itemTypeName]),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(term)) return false;
+      }
+
+      const purchaseDate = new Date(purchase.purchaseDate);
+      if (from && purchaseDate < from) return false;
+      if (to && purchaseDate > to) return false;
+
+      return true;
+    });
+  }, [purchases, historySearch, historyFrom, historyTo]);
 
   return (
     <div className="purchases-page page-box">
@@ -128,6 +183,12 @@ export default function Purchases() {
               />
             </label>
           </div>
+
+          <label className="purchases-invoice-input">
+            Invoice file (PDF, XML, JPG, or PNG, up to 10MB)
+            <input type="file" accept=".pdf,.xml,.jpg,.jpeg,.png" onChange={handleInvoiceFile} />
+            {invoiceFile && <span className="purchases-invoice-filename">{invoiceFile.name}</span>}
+          </label>
 
           <h3>Products</h3>
           {form.items.map((item, index) => (
@@ -186,8 +247,29 @@ export default function Purchases() {
         </form>
 
         <h2>Purchase history</h2>
+
+        <div className="purchases-history-search">
+          <input
+            type="search"
+            placeholder="Search by invoice, supplier, or item..."
+            value={historySearch}
+            onChange={(event) => setHistorySearch(event.target.value)}
+          />
+          <label>
+            From
+            <input type="date" value={historyFrom} onChange={(event) => setHistoryFrom(event.target.value)} />
+          </label>
+          <label>
+            To
+            <input type="date" value={historyTo} onChange={(event) => setHistoryTo(event.target.value)} />
+          </label>
+        </div>
+
         {!loading && purchases.length === 0 && <p className="purchases-empty">No purchases registered yet.</p>}
-        {purchases.length > 0 && (
+        {!loading && purchases.length > 0 && filteredPurchases.length === 0 && (
+          <p className="purchases-empty">No purchases match your search.</p>
+        )}
+        {filteredPurchases.length > 0 && (
           <table className="purchases-table">
             <thead>
               <tr>
@@ -196,10 +278,11 @@ export default function Purchases() {
                 <th>Date</th>
                 <th>Products</th>
                 <th>Registered by</th>
+                <th>Invoice file</th>
               </tr>
             </thead>
             <tbody>
-              {purchases.map((purchase) => (
+              {filteredPurchases.map((purchase) => (
                 <tr key={purchase.id}>
                   <td>{purchase.invoiceNumber}</td>
                   <td>{purchase.supplier || '—'}</td>
@@ -216,6 +299,15 @@ export default function Purchases() {
                     </ul>
                   </td>
                   <td>{purchase.createdByName}</td>
+                  <td>
+                    {purchase.invoiceFileUrl ? (
+                      <a href={fileUrl(purchase.invoiceFileUrl)} target="_blank" rel="noreferrer">
+                        View
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

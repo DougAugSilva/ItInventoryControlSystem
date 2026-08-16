@@ -9,6 +9,9 @@ public class Purchase
     public string? Supplier { get; set; }
     public DateTime PurchaseDate { get; set; }
 
+    // Uploaded invoice document (PDF/XML/JPG/PNG), if provided at registration time.
+    public string? InvoiceFileUrl { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Nullable: SetNull if the user who registered this purchase is later deleted (see

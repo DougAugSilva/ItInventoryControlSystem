@@ -1,8 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text.Json;
 using Inventory.Api.Data;
 using Inventory.Api.Dtos;
 using Inventory.Api.Models;
+using Inventory.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +14,7 @@ namespace Inventory.Api.Controllers;
 [ApiController]
 [Route("api/purchases")]
 [Authorize(Roles = "Admin")]
-public class PurchasesController(InventoryDbContext db) : ControllerBase
+public class PurchasesController(InventoryDbContext db, InvoiceStorageService invoiceStorage) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PurchaseDto>>> List()
@@ -38,19 +40,31 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<PurchaseDto>> Create(CreatePurchaseRequest request)
+    public async Task<ActionResult<PurchaseDto>> Create([FromForm] CreatePurchaseFormDto form)
     {
-        if (string.IsNullOrWhiteSpace(request.InvoiceNumber))
+        if (string.IsNullOrWhiteSpace(form.InvoiceNumber))
         {
             return BadRequest(new { message = "Invoice number is required." });
         }
 
-        if (request.Items is null || request.Items.Count == 0)
+        List<PurchaseItemRequest>? items;
+        try
+        {
+            items = JsonSerializer.Deserialize<List<PurchaseItemRequest>>(
+                form.ItemsJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch (JsonException)
+        {
+            return BadRequest(new { message = "Invalid product list." });
+        }
+
+        if (items is null || items.Count == 0)
         {
             return BadRequest(new { message = "At least one product is required." });
         }
 
-        foreach (var item in request.Items)
+        foreach (var item in items)
         {
             if (string.IsNullOrWhiteSpace(item.Description))
             {
@@ -70,12 +84,12 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
 
         var purchase = new Purchase
         {
-            InvoiceNumber = request.InvoiceNumber.Trim(),
-            Supplier = string.IsNullOrWhiteSpace(request.Supplier) ? null : request.Supplier.Trim(),
-            PurchaseDate = request.PurchaseDate,
+            InvoiceNumber = form.InvoiceNumber.Trim(),
+            Supplier = string.IsNullOrWhiteSpace(form.Supplier) ? null : form.Supplier.Trim(),
+            PurchaseDate = form.PurchaseDate,
             CreatedByUserId = CurrentUserId(),
             CreatedByName = CurrentUserFullName(),
-            Items = request.Items.Select(i => new PurchaseItem
+            Items = items.Select(i => new PurchaseItem
             {
                 ItemTypeId = i.ItemTypeId,
                 Description = i.Description.Trim(),
@@ -83,6 +97,18 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
                 UnitPrice = i.UnitPrice,
             }).ToList(),
         };
+
+        if (form.InvoiceFile is not null)
+        {
+            try
+            {
+                purchase.InvoiceFileUrl = await invoiceStorage.SaveAsync(form.InvoiceFile);
+            }
+            catch (InvalidInvoiceException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
 
         db.Purchases.Add(purchase);
         await db.SaveChangesAsync();
@@ -101,6 +127,7 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
         purchase.PurchaseDate,
         purchase.CreatedAt,
         purchase.CreatedByUser?.FullName ?? purchase.CreatedByName ?? "Deleted user",
+        purchase.InvoiceFileUrl,
         purchase.Items.Select(i => new PurchaseItemDto(
             i.Id, i.ItemTypeId, i.ItemType?.Name, i.Description, i.Quantity, i.UnitPrice)));
 }

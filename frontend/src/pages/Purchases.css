@@ -44,6 +44,49 @@
   font-size: 0.95rem;
 }
 
+.purchases-invoice-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  color: var(--color-text-soft);
+}
+
+.purchases-invoice-filename {
+  font-size: 0.8rem;
+}
+
+.purchases-history-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  margin: 0 0 var(--space-md);
+}
+
+.purchases-history-search input[type='search'] {
+  flex: 1;
+  min-width: 220px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.purchases-history-search label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--color-text-soft);
+}
+
+.purchases-history-search input[type='date'] {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
 .purchases-item-row {
   display: grid;
   grid-template-columns: 1.2fr 2fr 0.6fr 0.8fr auto;
