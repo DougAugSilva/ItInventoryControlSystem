@@ -1,3 +1,12 @@
+.users-create-button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
 .users-form {
   display: flex;
   flex-direction: column;

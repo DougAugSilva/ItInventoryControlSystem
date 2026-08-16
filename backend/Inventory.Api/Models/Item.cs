@@ -25,6 +25,10 @@ public class Item
     public int? CreatedByUserId { get; set; }
     public User? CreatedByUser { get; set; }
 
+    // Snapshot of CreatedByUser.FullName taken at registration time, so the name survives
+    // even after that user is deleted and CreatedByUserId/CreatedByUser go null.
+    public string? CreatedByName { get; set; }
+
     public DateTime? UpdatedAt { get; set; }
 
     public ICollection<Loan> Loans { get; set; } = [];

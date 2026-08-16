@@ -24,7 +24,7 @@ public class UsersController(InventoryDbContext db) : ControllerBase
     {
         var users = await db.Users
             .OrderBy(u => u.Username)
-            .Select(u => new UserDto(u.Id, u.Username, u.FullName, u.IsAdmin, u.IsActive, u.CreatedAt))
+            .Select(u => new UserDto(u.Id, u.Username, u.FullName, u.IsAdmin, u.CreatedAt))
             .ToListAsync();
 
         return Ok(users);
@@ -74,7 +74,7 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return BadRequest(new { message = "A user with that name already exists." });
         }
 
-        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
+        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.CreatedAt));
     }
 
     [HttpPut("{id:int}")]
@@ -99,11 +99,11 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             }
 
             if (!string.IsNullOrWhiteSpace(request.Password) &&
-                await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+                await db.Users.CountAsync(u => u.IsAdmin) <= 1)
             {
                 return BadRequest(new
                 {
-                    message = "There must be at least one other active administrator before changing this account's password here.",
+                    message = "There must be at least one other administrator before changing this account's password here.",
                 });
             }
         }
@@ -120,9 +120,9 @@ public class UsersController(InventoryDbContext db) : ControllerBase
                 return BadRequest(new { message = "A user with that name already exists." });
             }
 
-            if (user.IsAdmin && !request.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+            if (user.IsAdmin && !request.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin) <= 1)
             {
-                return BadRequest(new { message = "The only active administrator account cannot be demoted." });
+                return BadRequest(new { message = "The only administrator account cannot be demoted." });
             }
 
             user.Username = newUsername;
@@ -149,62 +149,13 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return BadRequest(new { message = "A user with that name already exists." });
         }
 
-        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
+        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.CreatedAt));
     }
 
-    // Deactivation keeps the account but blocks it from logging in — the reversible,
-    // no-confirmation-required alternative to Delete below.
-    [HttpPut("{id:int}/deactivate")]
-    [EnableRateLimiting("SensitiveActions")]
-    public async Task<ActionResult<UserDto>> Deactivate(int id)
-    {
-        var user = await db.Users.FindAsync(id);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        if (id == CurrentUserId())
-        {
-            return BadRequest(new { message = "You cannot deactivate your own user." });
-        }
-
-        if (user.Username == ProtectedAdminUsername)
-        {
-            return BadRequest(new { message = "The default administrator account cannot be deactivated." });
-        }
-
-        if (user.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
-        {
-            return BadRequest(new { message = "The only active administrator account cannot be deactivated." });
-        }
-
-        user.IsActive = false;
-        await db.SaveChangesAsync();
-
-        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
-    }
-
-    [HttpPut("{id:int}/reactivate")]
-    [EnableRateLimiting("SensitiveActions")]
-    public async Task<ActionResult<UserDto>> Reactivate(int id)
-    {
-        var user = await db.Users.FindAsync(id);
-        if (user is null)
-        {
-            return NotFound();
-        }
-
-        user.IsActive = true;
-        await db.SaveChangesAsync();
-
-        return Ok(new UserDto(user.Id, user.Username, user.FullName, user.IsAdmin, user.IsActive, user.CreatedAt));
-    }
-
-    // Hard delete, gated behind the acting admin's own password (a step-up confirmation,
-    // separate from the deactivate/reactivate toggle above). Item/Loan/Purchase/ItemHistory
-    // authorship FKs are SetNull, so the user's name simply disappears from records they
-    // touched instead of blocking the deletion or losing that history.
+    // Hard delete, gated behind the acting admin's own password (a step-up confirmation).
+    // Item/Loan/Purchase/ItemHistory authorship FKs are SetNull, but each of those records also
+    // keeps a text snapshot of the user's name taken when it was written, so what they
+    // registered/moved stays attributable even after this deletes the account.
     [HttpDelete("{id:int}")]
     [EnableRateLimiting("SensitiveActions")]
     public async Task<IActionResult> Delete(int id, DeleteUserRequest request)
@@ -231,9 +182,9 @@ public class UsersController(InventoryDbContext db) : ControllerBase
             return BadRequest(new { message = "The default administrator account cannot be deleted." });
         }
 
-        if (user.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin && u.IsActive) <= 1)
+        if (user.IsAdmin && await db.Users.CountAsync(u => u.IsAdmin) <= 1)
         {
-            return BadRequest(new { message = "The only active administrator account cannot be deleted." });
+            return BadRequest(new { message = "The only administrator account cannot be deleted." });
         }
 
         db.Users.Remove(user);

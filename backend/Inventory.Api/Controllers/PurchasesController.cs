@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Inventory.Api.Data;
 using Inventory.Api.Dtos;
@@ -73,6 +74,7 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
             Supplier = string.IsNullOrWhiteSpace(request.Supplier) ? null : request.Supplier.Trim(),
             PurchaseDate = request.PurchaseDate,
             CreatedByUserId = CurrentUserId(),
+            CreatedByName = CurrentUserFullName(),
             Items = request.Items.Select(i => new PurchaseItem
             {
                 ItemTypeId = i.ItemTypeId,
@@ -90,13 +92,15 @@ public class PurchasesController(InventoryDbContext db) : ControllerBase
 
     private int CurrentUserId() => int.Parse(User.FindFirstValue("uid")!);
 
+    private string? CurrentUserFullName() => User.FindFirstValue(JwtRegisteredClaimNames.Name);
+
     private static PurchaseDto MapToDto(Purchase purchase) => new(
         purchase.Id,
         purchase.InvoiceNumber,
         purchase.Supplier,
         purchase.PurchaseDate,
         purchase.CreatedAt,
-        purchase.CreatedByUser?.FullName ?? "Deleted user",
+        purchase.CreatedByUser?.FullName ?? purchase.CreatedByName ?? "Deleted user",
         purchase.Items.Select(i => new PurchaseItemDto(
             i.Id, i.ItemTypeId, i.ItemType?.Name, i.Description, i.Quantity, i.UnitPrice)));
 }

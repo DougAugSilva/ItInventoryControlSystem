@@ -15,6 +15,9 @@ public class ItemHistoryEntry
     public int? ChangedByUserId { get; set; }
     public User? ChangedByUser { get; set; }
 
+    // Snapshot of ChangedByUser.FullName taken when the change was made (see Item.CreatedByName).
+    public string? ChangedByName { get; set; }
+
     public string? Note { get; set; }
 
     public AvailabilityStatus? PreviousStatus { get; set; }

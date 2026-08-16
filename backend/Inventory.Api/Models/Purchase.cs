@@ -16,5 +16,8 @@ public class Purchase
     public int? CreatedByUserId { get; set; }
     public User? CreatedByUser { get; set; }
 
+    // Snapshot of CreatedByUser.FullName taken when the purchase was registered (see Item.CreatedByName).
+    public string? CreatedByName { get; set; }
+
     public ICollection<PurchaseItem> Items { get; set; } = [];
 }

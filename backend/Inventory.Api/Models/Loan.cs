@@ -18,4 +18,7 @@ public class Loan
     // Nullable: SetNull if the registering user is later deleted (see Item.CreatedByUserId).
     public int? RegisteredByUserId { get; set; }
     public User? RegisteredByUser { get; set; }
+
+    // Snapshot of RegisteredByUser.FullName taken when the loan was registered (see Item.CreatedByName).
+    public string? RegisteredByName { get; set; }
 }

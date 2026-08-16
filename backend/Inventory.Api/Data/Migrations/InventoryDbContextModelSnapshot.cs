@@ -47,6 +47,9 @@ namespace Inventory.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CreatedByName")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
 
@@ -83,6 +86,9 @@ namespace Inventory.Api.Data.Migrations
 
                     b.Property<DateTime>("ChangedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedByName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("ChangedByUserId")
                         .HasColumnType("int");
@@ -265,6 +271,9 @@ namespace Inventory.Api.Data.Migrations
                     b.Property<int>("ItemId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RegisteredByName")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("RegisteredByUserId")
                         .HasColumnType("int");
 
@@ -298,6 +307,9 @@ namespace Inventory.Api.Data.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
@@ -370,9 +382,6 @@ namespace Inventory.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
 
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("bit");

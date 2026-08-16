@@ -26,11 +26,6 @@ public class AuthController(InventoryDbContext db, JwtService jwtService) : Cont
             return Unauthorized(new { message = "Invalid username or password." });
         }
 
-        if (!user.IsActive)
-        {
-            return Unauthorized(new { message = "This account has been deactivated." });
-        }
-
         var token = jwtService.GenerateToken(user);
         return Ok(new LoginResponse(token, user.Username, user.FullName, user.IsAdmin));
     }

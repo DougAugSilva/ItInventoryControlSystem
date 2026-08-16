@@ -22,6 +22,7 @@ export default function Users() {
   const [message, setMessage] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   function load() {
@@ -38,18 +39,28 @@ export default function Users() {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
-  const activeAdminCount = users.filter((u) => u.isAdmin && u.isActive).length;
+  const activeAdminCount = users.filter((u) => u.isAdmin).length;
   const editingUser = users.find((u) => u.id === editingId);
   const editingProtectedAdmin = editingUser?.username === PROTECTED_ADMIN_USERNAME;
+
+  function startCreating() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setError('');
+    setMessage('');
+    setFormOpen(true);
+  }
 
   function startEditing(user) {
     setEditingId(user.id);
     setForm({ username: user.username, fullName: user.fullName, password: '', isAdmin: user.isAdmin });
     setError('');
     setMessage('');
+    setFormOpen(true);
   }
 
-  function cancelEditing() {
+  function closeForm() {
+    setFormOpen(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
   }
@@ -85,41 +96,12 @@ export default function Users() {
         setMessage('User registered successfully.');
       }
 
-      setForm(EMPTY_FORM);
-      setEditingId(null);
+      closeForm();
       load();
     } catch (err) {
       setError(err.message);
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function deactivateUser(user) {
-    if (!window.confirm(`Deactivate user "${user.username}"? They won't be able to log in anymore.`)) {
-      return;
-    }
-
-    setError('');
-    setMessage('');
-    try {
-      await apiJson(`/api/users/${user.id}/deactivate`, { method: 'PUT' });
-      setMessage('User deactivated successfully.');
-      load();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function reactivateUser(user) {
-    setError('');
-    setMessage('');
-    try {
-      await apiJson(`/api/users/${user.id}/reactivate`, { method: 'PUT' });
-      setMessage('User reactivated successfully.');
-      load();
-    } catch (err) {
-      setError(err.message);
     }
   }
 
@@ -138,78 +120,86 @@ export default function Users() {
     <div className="users-page page-box">
       <div className="page-box-header">
         <h1>User Management</h1>
+        {!formOpen && (
+          <button type="button" className="users-create-button" onClick={startCreating}>
+            + Create new User
+          </button>
+        )}
       </div>
 
       <div className="page-box-body">
-        <form className="users-form" onSubmit={handleSubmit}>
-          <h2>{editingId ? 'Edit user' : 'New user'}</h2>
+        {formOpen && (
+          <form className="users-form" onSubmit={handleSubmit}>
+            <h2>{editingId ? 'Edit user' : 'New user'}</h2>
 
-          <label>
-            Username
-            <input
-              type="text"
-              value={form.username}
-              onChange={(event) => updateField('username', event.target.value)}
-              readOnly={editingProtectedAdmin}
-              required
-            />
-            {editingProtectedAdmin && (
-              <span className="users-password-hint">
-                The default administrator account cannot be renamed — only its password can change here.
-              </span>
-            )}
-          </label>
-
-          {!editingId && (
             <label>
-              Full name
+              Username
               <input
                 type="text"
-                value={form.fullName}
-                onChange={(event) => updateField('fullName', event.target.value)}
+                value={form.username}
+                onChange={(event) => updateField('username', event.target.value)}
+                readOnly={editingProtectedAdmin}
                 required
               />
+              {editingProtectedAdmin && (
+                <span className="users-password-hint">
+                  The default administrator account cannot be renamed — only its password can change here.
+                </span>
+              )}
             </label>
-          )}
 
-          <label>
-            {editingId ? 'New password (leave blank to keep current)' : 'Password'}
-            <input
-              type="password"
-              value={form.password}
-              onChange={(event) => updateField('password', event.target.value)}
-              required={!editingId}
-              minLength={12}
-            />
-            <span className="users-password-hint">
-              At least 12 characters, with uppercase, lowercase, and a number.
-            </span>
-          </label>
+            {!editingId && (
+              <label>
+                Full name
+                <input
+                  type="text"
+                  value={form.fullName}
+                  onChange={(event) => updateField('fullName', event.target.value)}
+                  required
+                />
+              </label>
+            )}
 
-          <label className="users-checkbox">
-            <input
-              type="checkbox"
-              checked={form.isAdmin}
-              disabled={editingProtectedAdmin}
-              onChange={(event) => updateField('isAdmin', event.target.checked)}
-            />
-            Administrator
-          </label>
+            <label>
+              {editingId ? 'New password (leave blank to keep current)' : 'Password'}
+              <input
+                type="password"
+                value={form.password}
+                onChange={(event) => updateField('password', event.target.value)}
+                required={!editingId}
+                minLength={12}
+              />
+              <span className="users-password-hint">
+                At least 12 characters, with uppercase, lowercase, and a number.
+              </span>
+            </label>
 
-          {error && <p className="users-error">{error}</p>}
-          {message && <p className="users-success">{message}</p>}
+            <label className="users-checkbox">
+              <input
+                type="checkbox"
+                checked={form.isAdmin}
+                disabled={editingProtectedAdmin}
+                onChange={(event) => updateField('isAdmin', event.target.checked)}
+              />
+              Administrator
+            </label>
 
-          <div className="users-form-actions">
-            <button type="submit" disabled={saving}>
-              {saving ? 'Saving...' : editingId ? 'Save changes' : 'Register user'}
-            </button>
-            {editingId && (
-              <button type="button" className="users-cancel" onClick={cancelEditing}>
+            {error && <p className="users-error">{error}</p>}
+            {message && <p className="users-success">{message}</p>}
+
+            <div className="users-form-actions">
+              <button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : editingId ? 'Save changes' : 'Register user'}
+              </button>
+              <button type="button" className="users-cancel" onClick={closeForm}>
                 Cancel
               </button>
-            )}
-          </div>
-        </form>
+            </div>
+          </form>
+        )}
+
+        {!formOpen && error && <p className="users-error">{error}</p>}
+        {!formOpen && message && <p className="users-success">{message}</p>}
 
         {!loading && users.length === 0 && <p className="users-empty">No users registered.</p>}
 
@@ -220,7 +210,6 @@ export default function Users() {
                 <th>Username</th>
                 <th>Full name</th>
                 <th>Administrator</th>
-                <th>Active</th>
                 <th>Created at</th>
                 <th>Actions</th>
               </tr>
@@ -234,7 +223,6 @@ export default function Users() {
                     <td>{user.username}</td>
                     <td>{user.fullName}</td>
                     <td>{user.isAdmin ? 'Yes' : 'No'}</td>
-                    <td>{user.isActive ? 'Yes' : 'No'}</td>
                     <td>{formatDate(user.createdAt)}</td>
                     <td className="users-actions">
                       <button
@@ -242,7 +230,7 @@ export default function Users() {
                         disabled={editBlocked}
                         title={
                           editBlocked
-                            ? 'Add another active administrator before changing this account’s password.'
+                            ? 'Add another administrator before changing this account’s password.'
                             : protectedUser
                               ? 'Only the password can be changed for the default administrator account.'
                               : undefined
@@ -251,21 +239,6 @@ export default function Users() {
                       >
                         Edit
                       </button>
-                      {user.isActive ? (
-                        <button
-                          type="button"
-                          className="users-remove"
-                          disabled={protectedUser}
-                          title={protectedUser ? 'The default administrator account cannot be deactivated.' : undefined}
-                          onClick={() => deactivateUser(user)}
-                        >
-                          Deactivate
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => reactivateUser(user)}>
-                          Reactivate
-                        </button>
-                      )}
                       <button
                         type="button"
                         className="users-remove"

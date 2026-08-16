@@ -91,9 +91,10 @@ public static class DataSeeder
                 AdditionalInfo = itemJson.AdditionalInfo,
                 Condition = MapCondition(itemJson.Condition),
                 CreatedByUserId = user.Id,
+                CreatedByName = user.FullName,
             };
 
-            var loan = MapAvailability(itemJson.Availability, item, user.Id);
+            var loan = MapAvailability(itemJson.Availability, item, user.Id, user.FullName);
 
             db.Items.Add(item);
             await db.SaveChangesAsync();
@@ -134,7 +135,7 @@ public static class DataSeeder
     };
 
     // Expects "Loaned: <technician> to <borrowed by>", "Available", or "Unavailable".
-    private static Loan? MapAvailability(string availability, Item item, int userId)
+    private static Loan? MapAvailability(string availability, Item item, int userId, string userFullName)
     {
         var text = availability.Trim();
 
@@ -150,6 +151,7 @@ public static class DataSeeder
                 Technician = parts.ElementAtOrDefault(0) ?? "Not informed",
                 BorrowedBy = parts.ElementAtOrDefault(1) ?? "Not informed",
                 RegisteredByUserId = userId,
+                RegisteredByName = userFullName,
             };
         }
 

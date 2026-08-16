@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Inventory.Api.Data;
 using Inventory.Api.Dtos;
@@ -93,7 +94,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             "item" => Order(i => i.ModelBrand, StringComparer.OrdinalIgnoreCase).ToList(),
             "status" => Order(i => StatusLabels[i.AvailabilityStatus], StringComparer.OrdinalIgnoreCase).ToList(),
             "condition" => Order(i => ConditionLabels[i.Condition], StringComparer.OrdinalIgnoreCase).ToList(),
-            "registeredBy" => Order(i => i.CreatedByUser?.FullName ?? string.Empty, StringComparer.OrdinalIgnoreCase).ToList(),
+            "registeredBy" => Order(i => i.CreatedByUser?.FullName ?? i.CreatedByName ?? string.Empty, StringComparer.OrdinalIgnoreCase).ToList(),
             "date" => Order(i => i.CreatedAt).ToList(),
             _ => items,
         };
@@ -219,6 +220,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
         }
 
         var createdIds = new List<int>();
+        var currentUserFullName = CurrentUserFullName();
 
         for (var i = 0; i < form.Quantity; i++)
         {
@@ -232,6 +234,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
                 AvailabilityStatus = form.AvailabilityStatus,
                 Condition = form.Condition,
                 CreatedByUserId = CurrentUserId(),
+                CreatedByName = currentUserFullName,
             };
 
             db.Items.Add(item);
@@ -246,6 +249,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             {
                 ItemId = item.Id,
                 ChangedByUserId = CurrentUserId(),
+                ChangedByName = currentUserFullName,
                 Note = form.Note,
                 NewStatus = form.AvailabilityStatus,
                 NewCondition = form.Condition,
@@ -332,6 +336,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             {
                 ItemId = item.Id,
                 ChangedByUserId = CurrentUserId(),
+                ChangedByName = CurrentUserFullName(),
                 Note = form.Note,
                 PreviousStatus = statusChanged ? previousStatus : null,
                 NewStatus = statusChanged ? item.AvailabilityStatus : null,
@@ -358,7 +363,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             .OrderByDescending(h => h.ChangedAt)
             .Select(h => new ItemHistoryDto(
                 h.ChangedAt,
-                h.ChangedByUser != null ? h.ChangedByUser.FullName : "Deleted user",
+                h.ChangedByUser != null ? h.ChangedByUser.FullName : h.ChangedByName ?? "Deleted user",
                 h.Note,
                 h.PreviousStatus,
                 h.NewStatus,
@@ -376,6 +381,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
         Technician = form.Technician!,
         BorrowedBy = form.BorrowedBy!,
         RegisteredByUserId = CurrentUserId(),
+        RegisteredByName = CurrentUserFullName(),
     };
 
     private async Task<string?> ValidateAsync(ItemFormDto form, DateTime? currentCheckoutDate)
@@ -410,6 +416,8 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
 
     private int CurrentUserId() => int.Parse(User.FindFirstValue("uid")!);
 
+    private string? CurrentUserFullName() => User.FindFirstValue(JwtRegisteredClaimNames.Name);
+
     private static ItemDto MapToDto(Item item)
     {
         var openLoan = item.Loans?.FirstOrDefault(e => e.ReturnedAt == null);
@@ -425,7 +433,7 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             item.AvailabilityStatus,
             item.Condition,
             item.CreatedAt,
-            item.CreatedByUser?.FullName ?? "Deleted user",
+            item.CreatedByUser?.FullName ?? item.CreatedByName ?? "Deleted user",
             openLoan is null
                 ? null
                 : new LoanInfoDto(openLoan.ReturnDueDate, openLoan.Technician, openLoan.BorrowedBy));
