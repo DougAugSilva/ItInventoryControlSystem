@@ -29,6 +29,9 @@ public class ItemFormDto
     public AvailabilityStatus AvailabilityStatus { get; set; }
     public ItemCondition Condition { get; set; }
 
+    // Bulk-create only (Create endpoint); Update always registers a single item and ignores this.
+    public int Quantity { get; set; } = 1;
+
     // Only used when AvailabilityStatus == Loaned
     public DateTime? ReturnDueDate { get; set; }
     public string? Technician { get; set; }

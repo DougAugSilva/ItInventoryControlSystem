@@ -110,6 +110,11 @@
   cursor: not-allowed;
 }
 
+.home-quantity-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-soft);
+}
+
 .home-error {
   color: var(--color-accent);
   margin: 0;

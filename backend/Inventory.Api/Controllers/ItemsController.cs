@@ -183,9 +183,11 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
 
     // Only admins register new items; regular users may only update existing ones
     // (status/condition changes, loans — "inventory movements", not registrations).
+    // Quantity > 1 registers several identical items at once (e.g. a batch of mice bought
+    // together) — each still gets its own row, loan (if any), and history entry.
     [HttpPost]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<ItemDto>> Create([FromForm] ItemFormDto form)
+    public async Task<ActionResult<IEnumerable<ItemDto>>> Create([FromForm] ItemFormDto form)
     {
         var validationError = await ValidateAsync(form, currentCheckoutDate: null);
         if (validationError is not null)
@@ -193,22 +195,22 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             return BadRequest(new { message = validationError });
         }
 
-        var item = new Item
+        if (form.Quantity is < 1 or > 1000)
         {
-            AssetNumber = form.AssetNumber,
-            ItemTypeId = form.ItemTypeId,
-            ModelBrand = form.ModelBrand,
-            AdditionalInfo = form.AdditionalInfo,
-            AvailabilityStatus = form.AvailabilityStatus,
-            Condition = form.Condition,
-            CreatedByUserId = CurrentUserId(),
-        };
+            return BadRequest(new { message = "Quantity must be between 1 and 1000." });
+        }
 
+        if (form.Quantity > 1 && !string.IsNullOrWhiteSpace(form.AssetNumber))
+        {
+            return BadRequest(new { message = "Asset number cannot be set when registering more than one item at once." });
+        }
+
+        string? photoUrl = null;
         if (form.Photo is not null)
         {
             try
             {
-                item.PhotoUrl = await photoStorage.SaveAsync(form.Photo);
+                photoUrl = await photoStorage.SaveAsync(form.Photo);
             }
             catch (InvalidPhotoException ex)
             {
@@ -216,25 +218,51 @@ public class ItemsController(InventoryDbContext db, PhotoStorageService photoSto
             }
         }
 
-        db.Items.Add(item);
-        await db.SaveChangesAsync();
+        var createdIds = new List<int>();
 
-        if (form.AvailabilityStatus == AvailabilityStatus.Loaned)
+        for (var i = 0; i < form.Quantity; i++)
         {
-            db.Loans.Add(NewLoan(item.Id, form));
+            var item = new Item
+            {
+                AssetNumber = form.AssetNumber,
+                PhotoUrl = photoUrl,
+                ItemTypeId = form.ItemTypeId,
+                ModelBrand = form.ModelBrand,
+                AdditionalInfo = form.AdditionalInfo,
+                AvailabilityStatus = form.AvailabilityStatus,
+                Condition = form.Condition,
+                CreatedByUserId = CurrentUserId(),
+            };
+
+            db.Items.Add(item);
+            await db.SaveChangesAsync();
+
+            if (form.AvailabilityStatus == AvailabilityStatus.Loaned)
+            {
+                db.Loans.Add(NewLoan(item.Id, form));
+            }
+
+            db.ItemHistoryEntries.Add(new ItemHistoryEntry
+            {
+                ItemId = item.Id,
+                ChangedByUserId = CurrentUserId(),
+                Note = form.Note,
+                NewStatus = form.AvailabilityStatus,
+                NewCondition = form.Condition,
+            });
+            await db.SaveChangesAsync();
+
+            createdIds.Add(item.Id);
         }
 
-        db.ItemHistoryEntries.Add(new ItemHistoryEntry
-        {
-            ItemId = item.Id,
-            ChangedByUserId = CurrentUserId(),
-            Note = form.Note,
-            NewStatus = form.AvailabilityStatus,
-            NewCondition = form.Condition,
-        });
-        await db.SaveChangesAsync();
+        var createdItems = await db.Items
+            .Include(i => i.ItemType)
+            .Include(i => i.CreatedByUser)
+            .Include(i => i.Loans)
+            .Where(i => createdIds.Contains(i.Id))
+            .ToListAsync();
 
-        return await GetById(item.Id);
+        return Ok(createdItems.Select(MapToDto));
     }
 
     [HttpPut("{id:int}")]

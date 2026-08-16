@@ -13,6 +13,7 @@ const EMPTY_FORM = {
   additionalInfo: '',
   availabilityStatus: 0,
   condition: 0,
+  quantity: 1,
   returnDueDate: '',
   technician: '',
   borrowedBy: '',
@@ -135,6 +136,10 @@ export default function Home() {
       setError('For loaned items, inform the responsible technician and who it was loaned to.');
       return;
     }
+    if (!itemId && form.quantity > 1 && form.assetNumber !== '') {
+      setError('Asset number cannot be set when registering more than one item at once.');
+      return;
+    }
 
     const data = new FormData();
     if (form.assetNumber !== '') data.append('AssetNumber', form.assetNumber);
@@ -143,6 +148,7 @@ export default function Home() {
     if (form.additionalInfo) data.append('AdditionalInfo', form.additionalInfo);
     data.append('AvailabilityStatus', form.availabilityStatus);
     data.append('Condition', form.condition);
+    if (!itemId) data.append('Quantity', form.quantity);
     if (form.availabilityStatus === 1) {
       if (form.returnDueDate) data.append('ReturnDueDate', form.returnDueDate);
       data.append('Technician', form.technician);
@@ -157,7 +163,13 @@ export default function Home() {
         ? await apiForm(`/api/items/${itemId}`, { method: 'PUT', formData: data })
         : await apiForm('/api/items', { method: 'POST', formData: data });
 
-      setMessage(itemId ? 'Item updated successfully.' : 'Item registered successfully.');
+      setMessage(
+        itemId
+          ? 'Item updated successfully.'
+          : form.quantity > 1
+            ? `${form.quantity} items registered successfully.`
+            : 'Item registered successfully.',
+      );
       setSearchParams(itemId ? { edit: itemId } : {});
       if (!itemId) {
         setForm(EMPTY_FORM);
@@ -211,9 +223,36 @@ export default function Home() {
               type="text"
               maxLength={50}
               value={form.assetNumber}
+              disabled={!itemId && form.quantity > 1}
               onChange={(event) => updateField('assetNumber', event.target.value)}
             />
+            {!itemId && form.quantity > 1 && (
+              <span className="home-quantity-hint">
+                Asset number is disabled while registering more than one item at once.
+              </span>
+            )}
           </label>
+
+          {!itemId && (
+            <label>
+              Quantity
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                step={1}
+                value={form.quantity}
+                onChange={(event) => {
+                  const value = Math.max(1, Math.min(1000, Math.round(Number(event.target.value) || 1)));
+                  updateField('quantity', value);
+                  if (value > 1) updateField('assetNumber', '');
+                }}
+              />
+              <span className="home-quantity-hint">
+                How many identical items to register with this data (e.g. a batch of the same mouse).
+              </span>
+            </label>
+          )}
 
           <label>
             Item type
