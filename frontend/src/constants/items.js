@@ -8,7 +8,7 @@ export const AVAILABILITY_STATUS = [
 export const ITEM_CONDITION = [
   { value: 0, label: 'New' },
   { value: 1, label: 'Used' },
-  { value: 2, label: 'Defective' },
+  { value: 2, label: 'Under Maintenance' },
   { value: 3, label: 'Broken' },
 ];
 

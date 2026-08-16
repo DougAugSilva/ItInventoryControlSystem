@@ -8,7 +8,6 @@ import './Layout.css';
 
 const TABS = [
   { path: '/', label: 'Dashboard', end: true },
-  { path: '/register', label: 'Register' },
   { path: '/equipment', label: 'Equipment' },
 ];
 
@@ -20,9 +19,10 @@ export default function Layout() {
 
   const tabs = user?.isAdmin
     ? [
-        ...TABS,
+        TABS[0],
+        { path: '/register', label: 'Register' },
+        TABS[1],
         { path: '/item-aspects', label: 'Item Aspects' },
-        { path: '/purchases', label: 'Purchases' },
         { path: '/users', label: 'User Management' },
       ]
     : TABS;
