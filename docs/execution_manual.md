@@ -44,6 +44,30 @@ Make sure you have the following components installed in your environment (Linux
    docker compose up -d
    ```
 
+5. Confirm it's actually reachable before moving on — this catches a common issue on Windows
+   (see the box below) before it costs you time chasing a "wrong password" that isn't:
+   
+   ```bash
+   docker exec inventory-sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "<the password from .env>" -Q "SELECT 1"
+   ```
+   
+   This should print a `1`. If it does but the backend still can't log in later (Step 2), the
+   cause is almost certainly the port clash described below, not the password.
+
+> **Windows only — a native SQL Server can hijack the port:** the container listens on host port
+> **14330** (not the default 1433) on purpose. If SQL Server is also installed directly on
+> Windows (SQL Server Express, or left over from another project), it commonly reserves 1433 and
+> nearby ports — including 1434 — for itself at the OS level, even while Docker's own
+> port-forwarding claims the same number. Connections silently get routed to the native install
+> instead of the container. Since the two `sa` accounts are unrelated, this looks exactly like a
+> wrong password (`Login failed for user 'sa'`) even though the container's password is correct —
+> the `sqlcmd` check above (which talks to the container directly, bypassing the host network)
+> is what tells the two apart. If you ever change the host port in `docker/docker-compose.yml`,
+> pick something outside the 1433–1434 range for the same reason, and update the connection
+> string in Step 2 to match. You can check what's actually bound to a port with
+> `netstat -ano | findstr :<port>` (Command Prompt/PowerShell) — more than one PID listed there is
+> the tell.
+
 ---
 
 ## 3. Step 2: Configure the Backend User Secrets
@@ -59,7 +83,7 @@ The backend does not store credentials and JWT keys in plain text in the reposit
 2. Run the commands below to set the connection string, JWT keys, and seed user passwords:
    
    ```bash
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=InventoryDb;User Id=sa;Password=StrongDatabasePassword13!;TrustServerCertificate=True"
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,14330;Database=InventoryDb;User Id=sa;Password=StrongDatabasePassword13!;TrustServerCertificate=True"
    dotnet user-secrets set "Jwt:Key" "YourSuperSecureJWTSecretKey123456!"
    dotnet user-secrets set "Jwt:Issuer" "InventoryApi"
    dotnet user-secrets set "Jwt:Audience" "InventoryFrontend"
@@ -143,3 +167,4 @@ npm run dev
 | `vite` commands or packages not found in the frontend | Missing `node_modules` folder. | Run `npm install` in the `frontend` folder. |
 | CORS Errors/Connection Failure in Firefox | Backend's self-signed SSL certificate not accepted by the browser. | Visit `https://localhost:5443` in Firefox once and accept the security exception. |
 | HTTP Status `304 Not Modified` in DevTools | Normal browser response indicating cache usage. | **Not an error.** No action required. |
+| `Login failed for user 'sa'` even though `docker/.env` and the connection string have the same password | (Windows) A SQL Server installed natively on the host is intercepting the port instead of the container — see the note under Step 1. | Run the `sqlcmd` check in Step 1 to confirm the container itself accepts the password; if it does, change the host port in `docker-compose.yml` to something outside 1433–1434 and update the connection string to match. |

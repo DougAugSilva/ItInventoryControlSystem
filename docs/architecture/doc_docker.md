@@ -18,7 +18,7 @@ services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     ports:
-      - "1433:1433"
+      - "14330:1433"
     environment:
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD in docker/.env}"
 ```
@@ -31,22 +31,33 @@ cp .env.example .env      # and edit MSSQL_SA_PASSWORD
 docker compose up -d
 ```
 
-This brings up a SQL Server reachable at `localhost:1433` with user `sa` and the password set in
+This brings up a SQL Server reachable at `localhost:14330` with user `sa` and the password set in
 `docker/.env` (gitignored file — never commit a real password). The named volume
 `sqlserver_data` persists data between container restarts; `docker compose down -v` deletes that
 volume and starts the database from scratch.
 
 After bringing up the container, the backend's connection string (user-secrets, see
-`doc_backend.md`) should point to `Server=localhost,1433;...;Password=<same as .env>`.
+`doc_backend.md`) should point to `Server=localhost,14330;...;Password=<same as .env>`.
+
+> **Why 14330 and not the default 1433**: a SQL Server installed natively on the host (e.g. SQL
+> Server Express, or leftover from another project) commonly reserves 1433 and nearby ports
+> (1434 included) for itself at the OS level, even alongside Docker Desktop's own port-forwarding
+> for the same numbers — the connection silently gets routed to the native install instead of the
+> container, which looks exactly like a wrong password (`Login failed for user 'sa'`) since the
+> two `sa` accounts are unrelated. Picking a port well outside that range sidesteps the clash
+> entirely. If `docker exec inventory-sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa
+> -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1"` succeeds (proving the container and password are fine)
+> but the same login fails from the host, this port clash is the first thing to suspect —
+> `netstat -ano | findstr :<port>` on Windows will show more than one PID listening on it.
 
 ## Docker and WSL
 
 On Windows, Docker Desktop (with the WSL2 backend, the recommended option nowadays) actually runs
 containers inside a Linux VM it manages itself (you may notice a distro named `docker-desktop`
 when running `wsl -l -v` — that's this internal VM, not where you develop). Docker Desktop
-exposes container ports (`1433:1433` in `docker-compose.yml`) to both Windows and any WSL distro
+exposes container ports (`14330:1433` in `docker-compose.yml`) to both Windows and any WSL distro
 — so it doesn't matter whether the backend runs from Windows or from inside an Ubuntu WSL distro,
-`localhost:1433` reaches the container either way.
+`localhost:14330` reaches the container either way.
 
 This is quite different from a SQL Server installed natively on Windows: that one only accepts
 "pure" loopback connections from Windows, which causes problems when the backend runs from inside
